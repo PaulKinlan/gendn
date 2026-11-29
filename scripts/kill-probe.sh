@@ -84,8 +84,18 @@ signal_name() { # $1 = signal number
 
 : >"$LOG"
 # setsid puts the probe in its own session/process group, so the kill reaches the whole tree — the
-# same thing a landing probe does to the runner's process group.
-setsid "$@" >>"$LOG" 2>&1 &
+# same thing a landing probe does to the runner's process group. Fall back to perl/python3 POSIX
+# setsid when util-linux `setsid` is unavailable (e.g. macOS).
+if command -v setsid >/dev/null 2>&1; then
+  setsid "$@" >>"$LOG" 2>&1 &
+elif command -v perl >/dev/null 2>&1; then
+  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- "$@" >>"$LOG" 2>&1 &
+elif command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' "$@" >>"$LOG" 2>&1 &
+else
+  echo "kill-probe: setsid (or perl/python3 fallback) is required to isolate the probe process group" >&2
+  exit 2
+fi
 pid=$!
 
 (
