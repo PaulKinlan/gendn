@@ -93,7 +93,11 @@ try {
       llmsText.includes(`${ORIGIN}/api/features.json`) &&
       llmsText.includes(`${ORIGIN}/sitemap.xml`) &&
       llmsText.includes(`[WebMCP](${ORIGIN}/v149/webmcp/)`) &&
-      llmsText.includes("[ChromeStatus #5117755740913664]"),
+      llmsText.includes("[ChromeStatus #5117755740913664]") &&
+      llmsText.includes("https://chromestatuslite.com") &&
+      llmsText.includes("https://timetostable.com") &&
+      llmsText.includes("https://iwanttouse.com") &&
+      llmsText.includes("https://chrome-platform-showcase.com"),
   );
   const idxV152 = llmsText.indexOf("## Chrome 152");
   const idxV147 = llmsText.indexOf("## Chrome 147");

@@ -125,6 +125,16 @@ try {
     footerDefault.includes('href="https://chrome-platform-showcase.com/"') &&
       !footerLifecycle.includes("chrome-platform-showcase."),
   );
+  assert(
+    "renderSiteFooter includes Observatory sibling links across ChromeStatusLite, Time to Stable, and iwanttouse.com",
+    footerDefault.includes('href="https://chromestatuslite.com"') &&
+      footerDefault.includes('href="https://timetostable.com"') &&
+      footerDefault.includes('href="https://iwanttouse.com"') &&
+      footerDefault.includes('href="https://chrome-platform-showcase.com"') &&
+      footerLifecycle.includes('href="https://chromestatuslite.com"') &&
+      footerLifecycle.includes('href="https://timetostable.com"') &&
+      footerLifecycle.includes('href="https://iwanttouse.com"'),
+  );
 
   // --- 2. RELEASE_FILTER_SCRIPT CSP hash + DOM safety ---
   const actualHash = await sha256Token(RELEASE_FILTER_SCRIPT);
@@ -164,6 +174,10 @@ try {
       homeHtml.includes('<ul class="hub-grid">') &&
       homeHtml.includes('<ol class="archive-grid">') &&
       homeHtml.includes('<div class="colophon-box">') &&
+      homeHtml.includes("https://chromestatuslite.com") &&
+      homeHtml.includes("https://timetostable.com") &&
+      homeHtml.includes("https://iwanttouse.com") &&
+      homeHtml.includes("https://chrome-platform-showcase.com") &&
       homeHtml.includes('<footer class="byline site-footer">'),
   );
 

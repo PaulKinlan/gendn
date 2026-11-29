@@ -52,10 +52,14 @@ export function renderSiteFooter(opts?: { includeShowcaseLink?: boolean }): stri
   const showcaseLink = opts?.includeShowcaseLink === false
     ? ""
     : `\n      <a href="https://chrome-platform-showcase.com/" target="_blank" rel="noopener">Showcase &nearr;</a>`;
+  const observatoryShowcase = opts?.includeShowcaseLink === false
+    ? ""
+    : ` &middot; <a href="https://chrome-platform-showcase.com" target="_blank" rel="noopener">Chrome Platform Showcase</a>`;
   return `<footer class="byline site-footer">
     <div class="site-footer-meta">
       <strong class="site-footer-title">gendn</strong>
       <span>Made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a> &middot; Data from <a href="https://chromestatus.com/" target="_blank" rel="noopener">ChromeStatus</a>, specs, Chromium IDL &amp; <a href="https://developer.mozilla.org/" target="_blank" rel="noopener">MDN</a></span>
+      <span>Web Platform Observatory: <a href="https://chromestatuslite.com" target="_blank" rel="noopener">ChromeStatusLite</a> &middot; <a href="https://timetostable.com" target="_blank" rel="noopener">Time to Stable</a> &middot; <a href="https://iwanttouse.com" target="_blank" rel="noopener">iwanttouse.com</a>${observatoryShowcase}</span>
     </div>
     <nav class="site-footer-links" aria-label="Footer">
       <a href="/features">All APIs</a>

@@ -588,7 +588,7 @@ export async function renderIndex(channels: Channels, origin?: string): Promise<
           <li>When MDN doesn&rsquo;t cover it yet, generates an implementation-sufficient reference from specs, explainers, WPT, and Chromium IDL with direct primary-source citations.</li>
           <li>Verifies every published route against immutable conformance suites, desktop &amp; mobile responsive checks, and route-stability gates before deploying on Cloudflare Workers.</li>
         </ol>
-        <p class="colophon-note">Sister project: <a href="https://chrome-platform-showcase.com/" target="_blank" rel="noopener">chrome-platform-showcase.com</a> &mdash; interactive demos for the same Chrome features. Source: <a href="https://github.com/PaulKinlan/gendn" target="_blank" rel="noopener">PaulKinlan/gendn</a>.</p>
+        <p class="colophon-note">Part of the Web Platform Observatory alongside <a href="https://chromestatuslite.com" target="_blank" rel="noopener">ChromeStatusLite</a>, <a href="https://timetostable.com" target="_blank" rel="noopener">Time to Stable</a>, <a href="https://iwanttouse.com" target="_blank" rel="noopener">iwanttouse.com</a>, and <a href="https://chrome-platform-showcase.com" target="_blank" rel="noopener">Chrome Platform Showcase</a> (interactive demos for the same Chrome features). Source: <a href="https://github.com/PaulKinlan/gendn" target="_blank" rel="noopener">PaulKinlan/gendn</a>.</p>
       </div>
     </section>
 
