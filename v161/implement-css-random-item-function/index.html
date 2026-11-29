@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Implement CSS random-item() function — Chrome 161 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 34rem; }
+    .compat-table tr > :nth-child(2) { white-space: nowrap; }
+    .scroll-table { min-width: 30rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v161/">&larr; Chrome 161 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v161 &middot; css &middot; in development</p>
+    <h1>Implement CSS random-item() function</h1>
+
+    <p class="lede">The CSS <code>random-item()</code> function picks one value, uniformly at random, from a comma-separated list of arbitrary CSS token sequences and substitutes it into the property, the way <code>var()</code> substitutes a custom property. Its first argument is a required <code>&lt;random-key&gt;</code> that controls which elements and properties share the same random choice. Chromium's pending implementation puts it behind the experimental <code>CSSRandomItemFunction</code> runtime flag and reuses the random base value machinery of the already-shipped <code>random()</code> function.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability &mdash; not Baseline. Only Safari has an engine release planned; Chrome and Firefox are still prototyping.</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; not supported (implementation CL under review; experimental flag <code>CSSRandomItemFunction</code> once it lands)</li>
+        <li class="limited">Edge &middot; not supported (mirrors Chrome)</li>
+        <li class="limited">Firefox &middot; not supported (prototyping behind <code>layout.css.random-item.enabled</code>)</li>
+        <li>Safari &middot; 27.3 (per BCD; previewed in Safari Technology Preview 251)</li>
+      </ul>
+      <p>The <a href="https://webstatus.dev/features/random-item" target="_blank" rel="noopener"><code>random-item</code> web-feature</a> reports <strong>Limited availability</strong> on <a href="https://api.webstatus.dev/v1/features/random-item" target="_blank" rel="noopener">webstatus.dev</a>, and <a href="https://github.com/mdn/browser-compat-data/blob/main/css/types/random-item.json" target="_blank" rel="noopener">BCD <code>css/types/random-item.json</code></a> records Chrome <code>false</code>, Firefox <code>false</code>, and Safari <code>27.3</code> (both checked 2026-11-29). MDN has no <code>random-item()</code> page yet (<a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/random-item" target="_blank" rel="noopener">the expected URL</a> returned 404 on 2026-11-29), so gendn publishes a full reference here.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Not yet in any Chrome build.</strong> The Chromium implementation, <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL 8816057 &ldquo;Implement CSS random-item() function&rdquo;</a>, was still <em>under review (not merged)</em> on 2026-11-29, and <code>CSSRandomItemFunction</code> is not yet in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener"><code>runtime_enabled_features.json5</code></a> on <code>main</code>. The CL adds it with <code>status: "experimental"</code>. Once it lands, test it in Chrome Canary by enabling <code>chrome://flags/#enable-experimental-web-platform-features</code>, or by launching with <code>--enable-blink-features=CSSRandomItemFunction</code>. ChromeStatus files the feature under &ldquo;Enabled by default&rdquo; for milestone 161, but its detail record says &ldquo;In development&rdquo;. Treat 161 as a target, not a release, and always ship a fallback.
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it exists</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#random-item-function">random-item()</a></li>
+      <li><a href="#random-key">The &lt;random-key&gt; argument</a></li>
+      <li><a href="#substitution">Substitution algorithm</a></li>
+      <li><a href="#errors-and-fallbacks">Errors &amp; fallbacks</a></li>
+      <li><a href="#context">Context</a></li>
+      <li><a href="#lifecycle">Timing &amp; stability</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="At a glance">
+    <table class="doc-table">
+      <tr><th scope="row">Milestone</th><td>Listed under &ldquo;Enabled by default&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=161" target="_blank" rel="noopener">milestone=161 listing</a>. The <a href="https://chromestatus.com/api/v0/features/5168050646155264" target="_blank" rel="noopener">ChromeStatus API record</a> gives desktop, Android, WebView and iOS milestone 161 and status &ldquo;In development&rdquo;</td></tr>
+      <tr><th scope="row">Flag</th><td>Blink runtime feature <code>CSSRandomItemFunction</code>, <code>status: "experimental"</code>, as added by <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL 8816057</a>. No origin trial and no dedicated <code>chrome://flags</code> entry</td></tr>
+      <tr><th scope="row">Specification</th><td><a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values and Units Module Level 5 &sect;9.2 <code>random-item()</code></a>, with <a href="https://drafts.csswg.org/css-values-5/#random-evaluation" target="_blank" rel="noopener">&sect;9.3 Evaluating Random Values</a> and <a href="https://drafts.csswg.org/css-values-5/#random-caching" target="_blank" rel="noopener">&sect;9.4 the <code>&lt;random-key&gt;</code> value</a></td></tr>
+      <tr><th scope="row">Discussion</th><td><a href="https://github.com/w3c/csswg-drafts/issues/2826#issuecomment-1204425784" target="_blank" rel="noopener">w3c/csswg-drafts#2826 (resolution comment)</a></td></tr>
+      <tr><th scope="row">Bug &amp; CL</th><td><a href="https://issues.chromium.org/issues/537461414" target="_blank" rel="noopener">issues.chromium.org/537461414</a> &middot; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL 8816057</a> (open)</td></tr>
+      <tr><th scope="row">Web platform tests</th><td><a href="https://wpt.fyi/results/css/css-values/random-item-valid.html" target="_blank" rel="noopener"><code>random-item-valid.html</code></a> &middot; <a href="https://wpt.fyi/results/css/css-values/random-item-invalid.html" target="_blank" rel="noopener"><code>random-item-invalid.html</code></a> &middot; <a href="https://wpt.fyi/results/css/css-values/random-item-computed.html" target="_blank" rel="noopener"><code>random-item-computed.html</code></a></td></tr>
+      <tr><th scope="row">Author demo</th><td><a href="https://static.januschka.com/i-537461414/" target="_blank" rel="noopener">Implementer demo page (static.januschka.com)</a>, linked from ChromeStatus</td></tr>
+      <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5168050646155264" target="_blank" rel="noopener">5168050646155264 &mdash; Implement CSS random-item() function</a></td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="why">why it exists</h2>
+    <p>Developers have asked for randomness in CSS since 2018. Common requests include random colors, rotations or images for confetti, &ldquo;sticky note&rdquo; layouts and generative art, especially where JavaScript is unavailable or restricted. <code>random()</code> covers numeric ranges. <code>random-item()</code> covers the other half: picking from a list of discrete values that cannot be interpolated, such as keywords, colors, images or whole shorthand values. Before it existed, the only option was to set a random custom property with script on each element.</p>
+    <span class="citation">Source: <a href="https://github.com/w3c/csswg-drafts/issues/2826" target="_blank" rel="noopener">w3c/csswg-drafts#2826</a>; <a href="https://chromestatus.com/feature/5168050646155264" target="_blank" rel="noopener">ChromeStatus 5168050646155264</a>; <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>The formal grammar from <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a> and <a href="https://drafts.csswg.org/css-values-5/#random-caching" target="_blank" rel="noopener">&sect;9.4</a>:</p>
+    <pre tabindex="0"><code data-doc-test="skip" data-doc-test-reason="CSS value-definition grammar, not a stylesheet rule.">&lt;random-item()&gt; = random-item( &lt;random-key&gt; , [ &lt;declaration-value&gt;? ]# )
+
+&lt;random-key&gt;       = auto | &lt;random-cache-key&gt; | fixed &lt;number [0,1]&gt;
+&lt;random-cache-key&gt; = &lt;dashed-ident&gt; || element-scoped
+                     || [ property-scoped | property-index-scoped | &lt;random-ua-ident&gt; ]
+&lt;random-ua-ident&gt;  = &lt;custom-ident&gt;   <span class="hl-cm">/* must start with "ua-"; not meant to be authored */</span>
+
+<span class="hl-cm">/* argument grammar, used when random-item() is parsed as an arbitrary substitution function */</span>
+&lt;random-item-args&gt; = random-item( &lt;declaration-value&gt;, [ &lt;declaration-value&gt;? ]# )</code></pre>
+    <p>This reference documents three parts of the surface: <a href="#random-item-function">the <code>random-item()</code> function itself</a>, <a href="#random-key">the <code>&lt;random-key&gt;</code> argument that controls sharing</a>, and <a href="#substitution">the substitution and selection algorithm</a>.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a>; <a href="https://drafts.csswg.org/css-values-5/#random-caching" target="_blank" rel="noopener">CSS Values 5 &sect;9.4</a>.</span>
+
+    <h3 id="random-item-function">random-item(): the function</h3>
+    <p><strong>Inputs.</strong> A required first argument (the <code>&lt;random-key&gt;</code>), followed by one or more comma-separated options. Each option is an arbitrary <code>&lt;declaration-value&gt;</code>: any balanced token sequence, such as <code>red</code>, <code>10px 2px</code>, <code>url(a.png)</code> or <code>var(--x)</code>. An option can also be empty, which the <code>?</code> in <code>[ &lt;declaration-value&gt;? ]#</code> allows. Options are not type-checked when the stylesheet is parsed. To put a comma <em>inside</em> one option, wrap that option in curly braces: <code>random-item(auto, {Times, serif}, {Arial, sans-serif})</code> has two options. Whitespace around the braces is allowed (WPT <a href="https://wpt.fyi/results/css/css-values/random-item-valid.html" target="_blank" rel="noopener"><code>random-item-valid.html</code></a>).</p>
+    <p><strong>Why the key is required.</strong> In <code>random()</code> the key is optional. In <code>random-item()</code> it is required, because options are untyped token lists. Without the key, <code>random-item(--foo, --bar, --baz)</code> would be ambiguous: it could be three options, or a key plus two options. Write <code>auto</code> if you want the default, &ldquo;as random as possible&rdquo; behavior: <code>random-item(auto, red, green, blue)</code>.</p>
+    <p><strong>Outputs.</strong> The whole function is replaced by exactly one option's tokens, chosen uniformly at random. With <code>N</code> options, each one has probability <code>1/N</code>. The function returns tokens, not a typed value, so the substituted tokens must make sense in the property where the function appears.</p>
+    <p><strong>An arbitrary substitution function.</strong> Like <code>var()</code>, <code>random-item()</code> makes the whole declaration count as valid when the stylesheet is parsed, provided the function is itself syntactically valid. The substitution happens at computed-value time, at the same point <code>var()</code> would be substituted. Because of this, child elements inherit the already-chosen value, not a fresh random choice.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a>; <a href="https://drafts.csswg.org/css-values-5/#random-evaluation" target="_blank" rel="noopener">CSS Values 5 &sect;9.3</a>.</span>
+
+    <h3 id="random-key">The &lt;random-key&gt; argument: sharing or not sharing random values</h3>
+    <p>Every random function has a <em>random cache name</em>. Two random functions with the same cache name always get the same <em>random base value</em> <code>R</code>, a number in <code>[0, 1)</code>. Functions with different cache names get independently generated values. Only the cache name decides whether two functions share a value. The other arguments, including the list of options, play no part.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="key-caption">
+    <table class="doc-table scroll-table">
+      <caption id="key-caption"><code>&lt;random-key&gt;</code> values and the random cache name each one produces (CSS Values 5 &sect;9.4, &sect;9.4.1)</caption>
+      <thead><tr><th scope="col">Key</th><th scope="col">Meaning</th><th scope="col">Effect on <code>random-item()</code></th></tr></thead>
+      <tbody>
+        <tr><td><code>auto</code></td><td>Equivalent to <code>element-scoped property-index-scoped</code>, with a hidden name</td><td>A separate choice for every element, every property, and every random function within a declaration</td></tr>
+        <tr><td><code>&lt;dashed-ident&gt;</code> (e.g. <code>--theme</code>)</td><td>An explicit name. No element or property part</td><td>Every function that uses <code>--theme</code> on any element in the document gets the same <code>R</code>. With equal-length option lists, they pick the same index</td></tr>
+        <tr><td><code>element-scoped</code></td><td>Adds an element identifier. Inside a custom function, this is the function's &ldquo;hypothetical element&rdquo;</td><td>A different choice per element. Combine it with a name, e.g. <code>--tilt element-scoped</code>, to correlate properties on one element while keeping elements independent</td></tr>
+        <tr><td><code>property-scoped</code></td><td>Adds the property name. A shorthand uses the shorthand's own name</td><td>Different properties get different choices</td></tr>
+        <tr><td><code>property-index-scoped</code></td><td>Adds the property name and the 1-based index of this random function within the declaration</td><td>Several random functions in one declaration choose independently</td></tr>
+        <tr><td><code>fixed &lt;number [0,1]&gt;</code></td><td>Skips the cache entirely and uses the number as <code>R</code>. A value of <code>1</code> is clamped to just below 1</td><td>Deterministic. <code>fixed 0</code> always picks the first option. Useful in tests, and it appears in some computed values</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>Simplification at parse time</strong> (<a href="https://drafts.csswg.org/css-values-5/#random-simplify" target="_blank" rel="noopener">&sect;9.4.1</a>). <code>auto</code> becomes <code>element-scoped property-index-scoped</code>. Then <code>property-scoped</code> becomes <code>ua-PROPERTY</code> and <code>property-index-scoped</code> becomes <code>ua-PROPERTY-INDEX</code>, where the index counts the random functions in the parsed declaration before any reordering. Inside a custom function, the function's name is added as well (<code>ua-FUNCTIONNAME-PROPERTY[-INDEX]</code>). You should never write <code>ua-</code> idents by hand.</p>
+    <p><strong>A pitfall: shared-by-accident.</strong> Because <code>auto</code> is keyed on the property and the function's position, two rules that set the same property on the same element share a cache name. One example is <code>.a { background: random-item(auto, …) }</code> together with <code>.a:hover { background: random-item(auto, …) }</code>. Give the two rules different <code>&lt;dashed-ident&gt;</code> names if you need them to be independent.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-caching" target="_blank" rel="noopener">CSS Values 5 &sect;9.4</a>; <a href="https://drafts.csswg.org/css-values-5/#random-simplify" target="_blank" rel="noopener">CSS Values 5 &sect;9.4.1</a>; <a href="https://drafts.csswg.org/css-values-5/#random-base-value" target="_blank" rel="noopener">CSS Values 5 random base value definition</a>.</span>
+
+    <h3 id="substitution">Substitution and selection algorithm</h3>
+    <p>To replace a <code>random-item()</code> function, given its list of arguments (CSS Values 5 &sect;9.2):</p>
+    <ol>
+      <li>Let <em>value sharing</em> be the first argument, and let <em>options</em> be the remaining (possibly empty) <code>&lt;declaration-value&gt;?</code> arguments.</li>
+      <li>Substitute any arbitrary substitution functions inside <em>value sharing</em> (so a key such as <code>var(--k)</code> is allowed), then parse the result as <code>&lt;random-key&gt;</code>. If that parse fails, the result is the <strong>guaranteed-invalid value</strong>.</li>
+      <li>Select an option using <em>value sharing</em>. Following &sect;9.3, with <code>N</code> options and random base value <code>R</code>: <code>index = round(down, R &times; N, 1)</code>, which is a 0-based integer below <code>N</code>.</li>
+      <li>Substitute any arbitrary substitution functions inside the chosen option (only the chosen one), and return the resulting tokens.</li>
+    </ol>
+    <p>Two functions that share a cache name get the same <code>R</code>. If their option lists have the same length, they pick the same index. If the lengths differ, the indexes are still correlated (both are computed from the same <code>R</code>), but they are not equal in general.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a>; <a href="https://drafts.csswg.org/css-values-5/#random-evaluation" target="_blank" rel="noopener">CSS Values 5 &sect;9.3</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL 8816057 (style_cascade.cc substitution)</a>.</span>
+
+    <h3 id="errors-and-fallbacks">Errors, invalid values, and fallbacks</h3>
+    <ul>
+      <li><strong>Parse-time invalid:</strong> the function itself is malformed. Examples are no arguments (<code>random-item()</code>), a key with no comma and no option list (<code>random-item(auto)</code>), an empty key (<code>random-item(, a, b)</code>), top-level <code>!</code>, <code>;</code> or unbalanced brackets in an option, and extra tokens next to a <code>{…}</code> group. The declaration is dropped like any other invalid declaration, and <code>CSS.supports()</code> returns <code>false</code>. WPT <a href="https://wpt.fyi/results/css/css-values/random-item-invalid.html" target="_blank" rel="noopener"><code>random-item-invalid.html</code></a> lists the cases.</li>
+      <li><strong>Invalid at computed-value time:</strong> the key, after substitution, does not parse as <code>&lt;random-key&gt;</code> (for example <code>random-item(serif, a, b)</code> or <code>random-item(fixed -0.5, a, b)</code>. WPT shows both are <em>parse-valid</em>, because the key is only checked after substitution), or the chosen option makes the property invalid (for example <code>width: random-item(auto, 10px, red)</code> when <code>red</code> is picked). In either case the property gets the <strong>guaranteed-invalid value</strong>. It then behaves like <code>unset</code>: inherited properties inherit, others use their initial value. An earlier fallback declaration in the same rule does <em>not</em> apply, because the browser already accepted the <code>random-item()</code> declaration at parse time.</li>
+      <li><strong>Unsupported browsers</strong> (every Chrome build today) drop the declaration at parse time, so a preceding plain declaration <em>does</em> work as a fallback there. To enhance progressively, put a fixed value first, or use <code>@supports (color: random-item(auto, red, blue))</code>.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a>; <a href="https://wpt.fyi/results/css/css-values/random-item-invalid.html" target="_blank" rel="noopener">WPT random-item-invalid.html</a>; <a href="https://wpt.fyi/results/css/css-values/random-item-unresolvable-argument.html" target="_blank" rel="noopener">WPT random-item-unresolvable-argument.html</a>.</span>
+
+    <h3 id="context">Context and exposure</h3>
+    <p><code>random-item()</code> can be used in any property value, including custom properties and shorthands, and inside <code>@keyframes</code> (see WPT <a href="https://wpt.fyi/results/css/css-values/random-item-in-keyframe.html" target="_blank" rel="noopener"><code>random-item-in-keyframe.html</code></a>). It can be nested inside other substitution functions, and they can be nested inside it (<a href="https://wpt.fyi/results/css/css-values/random-item-nested.html" target="_blank" rel="noopener"><code>random-item-nested.html</code></a>). It needs no secure context, permission or user activation. The cache name includes a document identifier, so random values are never shared across documents. In Chromium, the function only parses when the <code>CSSRandomItemFunction</code> runtime feature is enabled.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-base-value" target="_blank" rel="noopener">CSS Values 5 random cache name</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL 8816057</a>.</span>
+
+    <h3 id="lifecycle">Timing, stability, and serialization</h3>
+    <ul>
+      <li><strong>When it resolves:</strong> at computed-value time, during substitution. <code>getComputedStyle()</code> returns the chosen option, not the <code>random-item()</code> expression. Specified-value serialization keeps the function as written (<a href="https://wpt.fyi/results/css/css-values/random-item-serialize.html" target="_blank" rel="noopener"><code>random-item-serialize.html</code></a>).</li>
+      <li><strong>Stability:</strong> the base value is tied to the cache name, and the cache name's element and document identifiers live exactly as long as a JavaScript reference to that Element or Document would. So the choice stays the same across style recalculations for as long as the element lives. Restyles, <code>:hover</code> and animations do not cause a new choice. Removing the element and creating a new one gives a fresh choice. Reloading the document gives fresh choices everywhere.</li>
+      <li><strong>Inheritance:</strong> descendants inherit the chosen tokens, so everything inside one element sees the same choice unless it declares its own <code>random-item()</code>.</li>
+      <li><strong>Animation:</strong> the result is ordinary tokens. Animations interpolate between the values they resolve to, and the choice does not change during the animation.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-base-value" target="_blank" rel="noopener">CSS Values 5 random base value</a>; <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a>; <a href="https://wpt.fyi/results/css/css-values/random-item-computed.html" target="_blank" rel="noopener">WPT random-item-computed.html</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <p>The Chrome Platform Showcase does not have a live demo for this feature yet (the <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/" target="_blank" rel="noopener" data-demo-rel="related">Chrome 161 showcase index</a> had no <code>implement-css-random-item-function</code> route on 2026-11-29). The implementer's <a href="https://static.januschka.com/i-537461414/" target="_blank" rel="noopener">demo page</a> works in a build that includes CL 8816057, or in Safari 27.3.</p>
+
+    <h3 id="example-basic">Random accent per card, with a fallback</h3>
+    <pre tabindex="0"><code data-doc-test="css"><span class="hl-ty">.card</span> {
+  <span class="hl-cm">/* Fallback: browsers without random-item() drop the next line at parse time */</span>
+  <span class="hl-attr">border-color</span>: var(<span class="hl-attr">--accent-blue</span>, <span class="hl-num">#1d4ed8</span>);
+  <span class="hl-cm">/* auto = a separate choice for each card */</span>
+  <span class="hl-attr">border-color</span>: random-item(auto, <span class="hl-num">#1d4ed8</span>, <span class="hl-num">#047857</span>, <span class="hl-num">#b91c1c</span>, <span class="hl-num">#7c3aed</span>);
+}
+
+<span class="hl-cm">/* Correlate two properties on one element: same name, same list length = same index */</span>
+<span class="hl-ty">.sticker</span> {
+  <span class="hl-attr">rotate</span>: random-item(<span class="hl-attr">--pick</span> element-scoped, <span class="hl-num">-6deg</span>, <span class="hl-num">-2deg</span>, <span class="hl-num">3deg</span>, <span class="hl-num">7deg</span>);
+  <span class="hl-attr">background-image</span>: random-item(<span class="hl-attr">--pick</span> element-scoped,
+    url(a.svg), url(b.svg), url(c.svg), url(d.svg));
+}
+
+<span class="hl-cm">/* One choice for the whole document: no element-scoped */</span>
+<span class="hl-ty">:root</span> {
+  <span class="hl-attr">--theme-accent</span>: random-item(<span class="hl-attr">--theme</span>, rebeccapurple, teal, darkorange);
+}</code></pre>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">CSS Values 5 &sect;9.2</a>; <a href="https://drafts.csswg.org/css-values-5/#random-caching" target="_blank" rel="noopener">CSS Values 5 &sect;9.4</a>.</span>
+
+    <h3 id="example-supports">Feature detection and a deterministic test hook</h3>
+    <pre tabindex="0"><code data-doc-test="css"><span class="hl-kw">@supports</span> (color: random-item(auto, red, blue)) {
+  .confetti &gt; i {
+    <span class="hl-attr">background</span>: random-item(auto, gold, tomato, mediumseagreen, royalblue);
+    <span class="hl-attr">translate</span>: <span class="hl-num">0</span> random-item(auto, <span class="hl-num">0px</span>, <span class="hl-num">4px</span>, <span class="hl-num">8px</span>);
+  }
+}
+
+<span class="hl-cm">/* Visual-regression tests: fixed 0 always picks the first option */</span>
+<span class="hl-ty">.snapshot-mode</span> <span class="hl-ty">.confetti</span> &gt; i {
+  <span class="hl-attr">background</span>: random-item(fixed <span class="hl-num">0</span>, gold, tomato, mediumseagreen, royalblue);
+}</code></pre>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">const</span> supportsRandomItem = <span class="hl-ty">CSS</span>.supports(<span class="hl-str">"color"</span>, <span class="hl-str">"random-item(auto, red, blue)"</span>);
+
+<span class="hl-kw">function</span> pickedValue(el, property) {
+  <span class="hl-cm">// Computed style returns the chosen option, never the random-item() expression.</span>
+  <span class="hl-kw">return</span> getComputedStyle(el).getPropertyValue(property).trim();
+}
+
+console.log({ supportsRandomItem });</code></pre>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-caching" target="_blank" rel="noopener">CSS Values 5 &sect;9.4 (<code>fixed</code>)</a>; <a href="https://wpt.fyi/results/css/css-values/random-item-computed.html" target="_blank" rel="noopener">WPT random-item-computed.html</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+    <table class="doc-table compat-table">
+      <caption id="compat-caption">Support for <code>random-item()</code> per <a href="https://github.com/mdn/browser-compat-data/blob/main/css/types/random-item.json" target="_blank" rel="noopener">BCD <code>css.types.random-item</code></a>, ChromeStatus 5168050646155264, and Chromium Gerrit (checked 2026-11-29)</caption>
+      <thead><tr><th scope="col">Browser</th><th scope="col">Version</th><th scope="col">Evidence / notes</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Chrome (desktop, Android, WebView)</th><td>No (target 161)</td><td>BCD <code>version_added: false</code>. Implementation in <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL 8816057</a> (not merged), behind experimental <code>CSSRandomItemFunction</code>. <a href="https://chromestatus.com/api/v0/features/5168050646155264" target="_blank" rel="noopener">ChromeStatus</a> targets 161</td></tr>
+        <tr><th scope="row">Edge</th><td>No</td><td>Chromium-based. BCD mirrors Chrome</td></tr>
+        <tr><th scope="row">Firefox (desktop &amp; Android)</th><td>No</td><td>BCD <code>false</code>. <a href="https://groups.google.com/a/mozilla.org/g/dev-platform/c/PEvG7ueK-TQ" target="_blank" rel="noopener">Intent to Prototype</a> (2026-11-14) behind <code>layout.css.random-item.enabled</code></td></tr>
+        <tr><th scope="row">Safari (macOS &amp; iOS)</th><td>27.3</td><td>BCD <code>version_added: "27.3"</code>. <a href="https://github.com/WebKit/WebKit/commit/34252a2f2610885e1265dec8ae9e0b30521868b4" target="_blank" rel="noopener">WebKit commit 34252a2</a>, previewed in Safari Technology Preview 251</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>The related numeric <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/random" target="_blank" rel="noopener"><code>random()</code></a> function, whose <code>&lt;random-key&gt;</code> machinery <code>random-item()</code> reuses, is <code>status: "stable"</code> in Chromium's runtime features file and has its own <a href="/v156/css-random-function/">gendn page</a>.</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/css/types/random-item.json" target="_blank" rel="noopener">BCD css/types/random-item.json</a>; <a href="https://api.webstatus.dev/v1/features/random-item" target="_blank" rel="noopener">webstatus.dev random-item</a>; <a href="https://chromestatus.com/api/v0/features/5168050646155264" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p><code>random-item()</code> adds no network, storage or permission surface. The random base value is generated per document and is not persisted. The spec leaves unspecified whether it comes from a cache or a seeded PRNG, so authors must not treat it as cryptographically random, nor as a source of identifiers. It cannot be used for tracking: a page can read its own random choices through <code>getComputedStyle()</code>, but those values are not linked across documents or reloads. The <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL</a> also adds an <code>attr()</code>-taint WPT (<code>random-item-attr-taint.tentative.html</code>). Values substituted from <code>attr()</code> stay tainted through <code>random-item()</code>, so random-item cannot launder attribute-derived values into URL-consuming properties.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-values-5/#random-base-value" target="_blank" rel="noopener">CSS Values 5 random base value</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8816057" target="_blank" rel="noopener">CL 8816057</a>; <a href="https://chromestatus.com/feature/5168050646155264" target="_blank" rel="noopener">ChromeStatus</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Specifications">
+    <table class="doc-table">
+      <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://drafts.csswg.org/css-values-5/" target="_blank" rel="noopener">CSS Values and Units Module Level 5</a></td><td><a href="https://drafts.csswg.org/css-values-5/#random-item" target="_blank" rel="noopener">&sect;9.2 Picking a Random Item From a List</a> &middot; <a href="https://drafts.csswg.org/css-values-5/#random-evaluation" target="_blank" rel="noopener">&sect;9.3 Evaluating Random Values</a> &middot; <a href="https://drafts.csswg.org/css-values-5/#random-caching" target="_blank" rel="noopener">&sect;9.4 the &lt;random-key&gt; value</a></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/random" target="_blank" rel="noopener">MDN &mdash; <code>random()</code> CSS function</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/random-key" target="_blank" rel="noopener">MDN &mdash; <code>&lt;random-key&gt;</code> CSS type</a></li>
+      <li><a href="/v156/css-random-function/">gendn &mdash; CSS <code>random()</code> function (Chrome 156)</a></li>
+      <li><a href="https://webstatus.dev/features/random-item" target="_blank" rel="noopener">webstatus.dev &mdash; <code>random-item()</code></a></li>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/" target="_blank" rel="noopener" data-demo-rel="related">Chrome Platform Showcase</a> (no <code>random-item()</code> demo yet)</li>
+      <li><a href="https://chromestatus.com/feature/5168050646155264" target="_blank" rel="noopener">ChromeStatus &mdash; Implement CSS random-item() function (5168050646155264)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
