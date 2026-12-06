@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tree-scope animation timeline names — Chrome 161 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 36rem; }
+    .scroll-table { min-width: 40rem; }
+    .owner-table td:nth-child(2), .owner-table td:nth-child(3),
+    .compat-table th:nth-child(3), .compat-table td:nth-child(3) { white-space: nowrap; }
+    .example-embed { margin: 1.5rem 0; }
+    .example-embed iframe { max-inline-size: 100%; display: block; }
+    .example-embed figcaption { font-size: 0.85rem; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v161/">&larr; Chrome 161 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v161 &middot; css &middot; proposed (behind a flag)</p>
+    <h1>Tree-scope animation timeline names</h1>
+
+    <p class="lede">Scroll and view timeline names become <em>tree-scoped</em>, like <code>@keyframes</code> names, anchor names and <code>view-transition-name</code>. A name declared with <code>scroll-timeline-name</code> or <code>view-timeline-name</code> belongs to the tree (document or shadow root) of the stylesheet that declared it. An <code>animation-timeline</code> reference can match a name from its own tree or from an ancestor tree, but never a name declared inside a shadow tree below it. Blink used to match these names across the flat tree, so a page rule could bind to a timeline that a web component declared privately. The CSS Working Group resolved to make the names <em>loosely matched</em> tree-scoped names, Firefox and Safari already behave this way, and Chrome 161 is the target for Chromium to catch up.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability for the tree-scoped matching itself: Chrome does not yet do it by default. Scroll-driven animations as a whole are Baseline Newly available (since 2026-10-27).</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; flat-tree matching by default; tree-scoped behind <code>CSSTreeScopedScrollTimeline</code> (target 161)</li>
+        <li class="limited">Edge &middot; mirrors Chrome</li>
+        <li>Firefox &middot; tree-scoped (named timelines since 159, per BCD; tree-scoped per ChromeStatus)</li>
+        <li>Safari &middot; tree-scoped (named timelines since 26, per BCD; tree-scoped per ChromeStatus)</li>
+      </ul>
+      <p>The <a href="https://webstatus.dev/features/scroll-driven-animations" target="_blank" rel="noopener"><code>scroll-driven-animations</code> web-feature</a> reports <strong>Baseline Newly available</strong> since 2026-10-27 on <a href="https://api.webstatus.dev/v1/features/scroll-driven-animations" target="_blank" rel="noopener">webstatus.dev</a> (checked 2026-12-06). web-features has no separate entry for tree-scoped timeline names, and <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/scroll-timeline-name.json" target="_blank" rel="noopener">BCD</a> has no subfeature for it, so the per-engine tree-scoping status here comes from the <a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">ChromeStatus entry</a>. MDN documents the four properties involved but none of its pages covers shadow trees or this scoping change, so gendn publishes a full reference here.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Not on by default in any Chrome build yet.</strong> On 2026-12-06 the runtime feature <code>CSSTreeScopedScrollTimeline</code> was still <code>status: "experimental"</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener"><code>runtime_enabled_features.json5</code></a> on Chromium <code>main</code>, and the <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/expose-the-timeline/" target="_blank" rel="noopener">Chrome Platform Showcase measurements</a> found flat-tree matching without a flag in Canary 161.0.8199.2 (2026-12-04). ChromeStatus lists the feature under &ldquo;Enabled by default&rdquo; for milestone 161, but its detail record says &ldquo;Proposed&rdquo;. To test tree-scoped names today, launch Chrome or Canary with <code>--enable-blink-features=CSSTreeScopedScrollTimeline</code>. Turning on <code>chrome://flags/#enable-experimental-web-platform-features</code> also works, but it also enables the separate <code>CSSTimelineScopeGlobal</code> feature (global timeline names, <a href="https://github.com/w3c/csswg-drafts/issues/12581" target="_blank" rel="noopener">CSSWG issue 12581</a>), which changes lookup in other ways. Write CSS that works under both models now (see <a href="#migration">Migration</a>).
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it changed</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#timeline-names">Timeline names</a></li>
+      <li><a href="#timeline-references">animation-timeline references</a></li>
+      <li><a href="#timeline-scope">timeline-scope</a></li>
+      <li><a href="#shadow-selectors">:host, ::slotted(), ::part()</a></li>
+      <li><a href="#matching">Matching algorithm</a></li>
+      <li><a href="#errors">When nothing matches</a></li>
+      <li><a href="#migration">Migration</a></li>
+      <li><a href="#context">Context</a></li>
+      <li><a href="#lifecycle">Timing</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="At a glance">
+    <table class="doc-table">
+      <tr><th scope="row">Milestone</th><td>Listed under &ldquo;Enabled by default&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=161" target="_blank" rel="noopener">milestone=161 listing</a>. The <a href="https://chromestatus.com/api/v0/features/5097864555528192" target="_blank" rel="noopener">ChromeStatus API record</a> gives desktop, Android and WebView milestone 161 and status &ldquo;Proposed&rdquo;</td></tr>
+      <tr><th scope="row">Flag</th><td>Blink runtime feature <code>CSSTreeScopedScrollTimeline</code>, <code>status: "experimental"</code> (also the ChromeStatus Finch name). Enable it with <code>--enable-blink-features=CSSTreeScopedScrollTimeline</code></td></tr>
+      <tr><th scope="row">Affected properties</th><td><code>scroll-timeline-name</code>, <code>view-timeline-name</code> (and the <code>scroll-timeline</code> / <code>view-timeline</code> shorthands), <code>timeline-scope</code>, and the <code>&lt;dashed-ident&gt;</code> form of <code>animation-timeline</code></td></tr>
+      <tr><th scope="row">Resolution</th><td><a href="https://github.com/w3c/csswg-drafts/issues/13974" target="_blank" rel="noopener">w3c/csswg-drafts#13974</a>: &ldquo;RESOLVED: Make scroll timeline names loosely-matched&rdquo; (2026-06-10)</td></tr>
+      <tr><th scope="row">Name model</th><td><a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">CSS Shadow Module Level 1 &sect;4.2 tree-scoped names</a> (formerly CSS Scoping)</td></tr>
+      <tr><th scope="row">Use counter</th><td><a href="https://chromestatus.com/metrics/feature/timeline/popularity/6024" target="_blank" rel="noopener"><code>CSSTimelineTreeScopeMismatch</code> (bucket 6024)</a>: counts pages where a name matches across the flat tree but would not match when tree-scoped</td></tr>
+      <tr><th scope="row">Bug</th><td><a href="https://issues.chromium.org/issues/593089827" target="_blank" rel="noopener">issues.chromium.org/593089827</a></td></tr>
+      <tr><th scope="row">Web platform tests</th><td><a href="https://wpt.fyi/results/scroll-animations/css/scroll-timeline-name-shadow.html" target="_blank" rel="noopener"><code>scroll-timeline-name-shadow.html</code></a> &middot; <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-name-shadow.html" target="_blank" rel="noopener"><code>view-timeline-name-shadow.html</code></a> &middot; <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-subject-in-shadow-root-with-timeline-scope.html" target="_blank" rel="noopener"><code>view-timeline-subject-in-shadow-root-with-timeline-scope.html</code></a> &middot; <a href="https://wpt.fyi/results/scroll-animations/css/timeline-scope.html" target="_blank" rel="noopener"><code>timeline-scope.html</code></a> &middot; <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-lookup.html" target="_blank" rel="noopener"><code>view-timeline-lookup.html</code></a></td></tr>
+      <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">5097864555528192 &mdash; Tree-scope animation timeline names</a></td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="why">why it changed</h2>
+    <p>The issue was raised because, with flat-tree lookup, &ldquo;a shadow tree's scroll timeline reference may suddenly attach to another shadow tree's scroll timeline&rdquo;. Two independent pieces of code that both happen to use <code>--progress</code> could capture each other's timelines. Every other CSS name-defining construct already avoids this with the tree-scoped name model in CSS Shadow. The working group resolved to make scroll and view timeline names <em>loosely matched</em> tree-scoped names, which is the model <code>view-transition-name</code> uses. ChromeStatus gives two reasons: consistency with other features, and fewer ways to leak shadow DOM internals. The compatibility risk is small. The <code>CSSTimelineTreeScopeMismatch</code> use counter &ldquo;has remained virtually zero with a brief spike affecting 1.8e-8% of page loads&rdquo;, and every mismatch it counts is &ldquo;a timeline declared inside shadowDOM being used by an animation outside the shadowDOM&rdquo;.</p>
+    <span class="citation">Source: <a href="https://github.com/w3c/csswg-drafts/issues/13974" target="_blank" rel="noopener">w3c/csswg-drafts#13974</a>; <a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">ChromeStatus 5097864555528192</a>; <a href="https://chromestatus.com/metrics/feature/timeline/popularity/6024" target="_blank" rel="noopener">CSSTimelineTreeScopeMismatch use counter</a>; <a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">CSS Shadow 1 &sect;4.2</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>No grammar changes. The change is in how the <code>&lt;dashed-ident&gt;</code> values below are matched. The grammars are the ones Chrome implements: the properties from the <a href="https://www.w3.org/TR/scroll-animations-1/#propdef-timeline-scope" target="_blank" rel="noopener">Scroll-driven Animations Working Draft</a> and <code>animation-timeline</code> from <a href="https://drafts.csswg.org/css-animations-2/#propdef-animation-timeline" target="_blank" rel="noopener">CSS Animations 2</a>.</p>
+    <pre tabindex="0"><code data-doc-test="skip" data-doc-test-reason="CSS value-definition grammar, not a stylesheet rule."><span class="hl-attr">scroll-timeline-name</span>: [ none | <span class="hl-ty">&lt;dashed-ident&gt;</span> ]#      <span class="hl-cm">/* declares tree-scoped names */</span>
+<span class="hl-attr">view-timeline-name</span>:   [ none | <span class="hl-ty">&lt;dashed-ident&gt;</span> ]#      <span class="hl-cm">/* declares tree-scoped names */</span>
+<span class="hl-attr">scroll-timeline</span>:      [ &lt;<span class="hl-str">'scroll-timeline-name'</span>&gt; &lt;<span class="hl-str">'scroll-timeline-axis'</span>&gt;? ]#
+<span class="hl-attr">view-timeline</span>:        [ &lt;<span class="hl-str">'view-timeline-name'</span>&gt; &lt;<span class="hl-str">'view-timeline-axis'</span>&gt;? ]#
+
+<span class="hl-attr">timeline-scope</span>:       none | <span class="hl-ty">&lt;dashed-ident&gt;</span>#             <span class="hl-cm">/* names it lifts to this subtree */</span>
+
+<span class="hl-attr">animation-timeline</span>:   <span class="hl-ty">&lt;single-animation-timeline&gt;</span>#
+<span class="hl-ty">&lt;single-animation-timeline&gt;</span> = auto | none | <span class="hl-ty">&lt;dashed-ident&gt;</span> | &lt;scroll()&gt; | &lt;view()&gt;
+                                         <span class="hl-cm">/* ^ tree-scoped reference */</span></code></pre>
+    <p>The <a href="https://drafts.csswg.org/scroll-animations-1/#propdef-timeline-scope" target="_blank" rel="noopener">Editor's Draft</a> adds <code>timeline-scope: all</code> and makes names global by default (<a href="https://github.com/w3c/csswg-drafts/issues/12581" target="_blank" rel="noopener">issue 12581</a>). Chrome has those only behind the experimental <code>CSSTimelineScopeGlobal</code> feature, so they are out of scope here. Each part of the change is documented below: <a href="#timeline-names">timeline names</a>, <a href="#timeline-references"><code>animation-timeline</code> references</a>, <a href="#timeline-scope"><code>timeline-scope</code></a>, <a href="#shadow-selectors">names declared through <code>:host</code>, <code>::slotted()</code> and <code>::part()</code></a>, <a href="#matching">the matching algorithm</a> and <a href="#migration">migration</a>.</p>
+    <span class="citation">Source: <a href="https://www.w3.org/TR/scroll-animations-1/#scroll-timelines-named" target="_blank" rel="noopener">Scroll-driven Animations WD &sect;2.3 named scroll timelines</a>; <a href="https://www.w3.org/TR/scroll-animations-1/#view-timelines-named" target="_blank" rel="noopener">&sect;3.4 named view timelines</a>; <a href="https://www.w3.org/TR/scroll-animations-1/#propdef-timeline-scope" target="_blank" rel="noopener">timeline-scope (WD)</a>; <a href="https://drafts.csswg.org/css-animations-2/#propdef-animation-timeline" target="_blank" rel="noopener">CSS Animations 2 animation-timeline</a>; <a href="https://drafts.csswg.org/scroll-animations-1/#propdef-timeline-scope" target="_blank" rel="noopener">timeline-scope (Editor's Draft)</a>.</span>
+
+    <h3 id="timeline-names">Timeline names: scroll-timeline-name and view-timeline-name</h3>
+    <p><strong>Inputs.</strong> Each <code>&lt;dashed-ident&gt;</code> in <code>scroll-timeline-name</code> or <code>view-timeline-name</code>, whether set directly or through the <code>scroll-timeline</code> / <code>view-timeline</code> shorthands. <code>none</code> declares no name. As before, an element defines only one timeline per name. Later names in the list win, and a scroll progress timeline beats a view progress timeline on the same element.</p>
+    <p><strong>What changes.</strong> Each declared name is now a <em>tree-scoped name</em>. CSS Shadow says tree-scoped names &ldquo;are associated with the root of the element hosting the stylesheet that the at-rule or property is declared in&rdquo;. A <code>&lt;style&gt;</code> inside a shadow root therefore declares names that belong to that shadow root. A page stylesheet declares names that belong to the document, even when its rule targets an element inside a shadow tree through <code>::part()</code>. Ownership comes from the <em>stylesheet</em>, not from where the element sits.</p>
+    <p><strong>Outputs.</strong> The timeline itself is unchanged: same scroller or subject, axis, inset and progress. What changes is which <code>animation-timeline</code> references can see the name. Timeline names are <em>loosely matched</em>, so the name can be matched by references in the same tree <em>or in descendant trees</em> (shadow trees nested below it). A name declared by a shadow stylesheet cannot be matched from the document or from any tree above that shadow root.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">CSS Shadow 1 &sect;4.2 Name-Defining Constructs and Inheritance</a>; <a href="https://drafts.csswg.org/css-shadow-1/#tree-scoped-name-loosely-matched" target="_blank" rel="noopener">loosely matched definition</a>; <a href="https://github.com/w3c/csswg-drafts/issues/13974" target="_blank" rel="noopener">csswg-drafts#13974</a>; <a href="https://www.w3.org/TR/scroll-animations-1/#timeline-scoping" target="_blank" rel="noopener">Scroll-driven Animations WD &sect;4.2</a>.</span>
+
+    <h3 id="timeline-references">animation-timeline: &lt;dashed-ident&gt; as a tree-scoped reference</h3>
+    <p><strong>Inputs.</strong> The <code>&lt;dashed-ident&gt;</code> form of <code>animation-timeline</code>. The keywords <code>auto</code> and <code>none</code> and the anonymous <code>scroll()</code> and <code>view()</code> functions do not use names, so this change does not affect them.</p>
+    <p><strong>What changes.</strong> The reference becomes a <em>tree-scoped reference</em>. It implicitly captures the root of the stylesheet that declared <code>animation-timeline</code>, which is the page for a document stylesheet or the shadow root for a shadow <code>&lt;style&gt;</code>. It still finds a candidate timeline with the same descendant / <code>timeline-scope</code> search as before (see <a href="#matching">Matching</a>). A candidate only matches if its name's tree is the reference's own tree <em>or an ancestor of it</em>.</p>
+    <p><strong>Outputs.</strong> When a timeline matches, the animation is driven by it, exactly as before. <code>CSSAnimation.timeline</code> is a <code>ScrollTimeline</code> or <code>ViewTimeline</code> whose <code>source</code> is the scroller. When nothing matches, CSS Animations 2 says &ldquo;the animation is not associated with a timeline&rdquo;, so <code>animation.timeline</code> is <code>null</code> (see <a href="#errors">When nothing matches</a>).</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-animations-2/#valdef-animation-timeline-dashed-ident" target="_blank" rel="noopener">CSS Animations 2 animation-timeline &lt;dashed-ident&gt;</a>; <a href="https://drafts.csswg.org/css-shadow-1/#css-tree-scoped-reference" target="_blank" rel="noopener">CSS Shadow 1 tree-scoped reference</a>; <a href="https://github.com/w3c/csswg-drafts/issues/13974" target="_blank" rel="noopener">csswg-drafts#13974</a>.</span>
+
+    <h3 id="timeline-scope">timeline-scope across shadow boundaries</h3>
+    <p><strong>Inputs.</strong> <code>timeline-scope: none | &lt;dashed-ident&gt;#</code>. In the shipping (Working Draft) model, it lifts a matching named timeline defined by a descendant so that the whole subtree can use it, including siblings, cousins and ancestors of the scroller. It also blocks same-named timelines from leaking in or out of that subtree.</p>
+    <p><strong>Behaviour across trees</strong> (WPT and measured, not yet written into the scroll-animations text):</p>
+    <ul>
+      <li><strong>Page <code>timeline-scope</code> + page-declared name on a <code>::part()</code>: binds.</strong> WPT <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-subject-in-shadow-root-with-timeline-scope.html" target="_blank" rel="noopener"><code>view-timeline-subject-in-shadow-root-with-timeline-scope.html</code></a> declares <code>view-timeline: --progress block</code> on <code>#shadow::part(content)</code> from the document stylesheet and <code>timeline-scope: --progress</code> on an outer container. An element outside the shadow root binds to the in-shadow subject and reaches 50% progress.</li>
+      <li><strong>Page <code>timeline-scope</code> around a shadow-declared name: does not bind.</strong> The page's <code>timeline-scope: --c4</code> is a page name, and the scroller's <code>--c4</code> is a shadow name. The Chrome Platform Showcase measured <em>no binding</em> in Chrome 158 and Canary 161, with and without the flag, so this did not work under flat-tree matching either. gendn's own probe in Chrome 158.0.8127.88 (2026-12-06) agrees.</li>
+      <li><strong>Shadow <code>:host { timeline-scope }</code> + page-declared name on slotted content: binds.</strong> The component reads a timeline the page declares, which is an outward reference and allowed in both models (showcase case 5).</li>
+    </ul>
+    <p><strong>Outputs.</strong> Same as for any named timeline: the lifted timeline drives references in scope, or the reference gets no timeline.</p>
+    <span class="citation">Source: <a href="https://www.w3.org/TR/scroll-animations-1/#propdef-timeline-scope" target="_blank" rel="noopener">Scroll-driven Animations WD timeline-scope</a>; <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-subject-in-shadow-root-with-timeline-scope.html" target="_blank" rel="noopener">WPT view-timeline-subject-in-shadow-root-with-timeline-scope.html</a>; <a href="https://wpt.fyi/results/scroll-animations/css/timeline-scope.html" target="_blank" rel="noopener">WPT timeline-scope.html</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/expose-the-timeline/" target="_blank" rel="noopener">Chrome Platform Showcase: five ways across the shadow boundary</a>.</span>
+
+    <h3 id="shadow-selectors">Names declared through :host, ::slotted() and ::part()</h3>
+    <p>These three selectors let a rule in one tree style an element in another. The tree that owns the name is always the tree of the stylesheet that contains the rule. The WPT shadow tests check exactly this:</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="shadow-caption">
+    <table class="doc-table scroll-table owner-table">
+      <caption id="shadow-caption">Which tree owns a timeline name, and who can reference it once names are tree-scoped</caption>
+      <thead><tr><th scope="col">Rule</th><th scope="col">Lives in</th><th scope="col">Name belongs to</th><th scope="col">Page (outer) reference</th><th scope="col">Shadow (inner) reference</th></tr></thead>
+      <tbody>
+        <tr><td><code>:host { scroll-timeline-name: --t }</code></td><td>shadow stylesheet</td><td>shadow tree</td><td>No match (&ldquo;Outer animation can not see scroll timeline defined by :host&rdquo;)</td><td>Matches</td></tr>
+        <tr><td><code>::slotted(.x) { view-timeline-name: --t }</code></td><td>shadow stylesheet</td><td>shadow tree</td><td>No match (&ldquo;Outer animation can not see view timeline defined by ::slotted&rdquo;)</td><td>Matches</td></tr>
+        <tr><td><code>my-el::part(p) { scroll-timeline-name: --t }</code></td><td>page stylesheet</td><td>document</td><td>Matches</td><td>Matches (&ldquo;Inner animation can see scroll timeline defined by ::part&rdquo;)</td></tr>
+        <tr><td><code>.ancestor { view-timeline-name: --t }</code> (light DOM)</td><td>page stylesheet</td><td>document</td><td>Matches</td><td>Matches, even two shadow levels down (&ldquo;Animation inside shadow DOM can see the &hellip; timeline defined by the ancestor DOM&rdquo;)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>Inputs and outputs.</strong> The input is any rule that sets a timeline name or <code>animation-timeline</code>. The output is the tree recorded with the name or reference, which then decides matching as described in <a href="#matching">the matching algorithm</a>. <code>::part()</code> is the supported way for a page to put its <em>own</em> name on an element inside a component.</p>
+    <span class="citation">Source: <a href="https://wpt.fyi/results/scroll-animations/css/scroll-timeline-name-shadow.html" target="_blank" rel="noopener">WPT scroll-timeline-name-shadow.html</a>; <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-name-shadow.html" target="_blank" rel="noopener">WPT view-timeline-name-shadow.html</a>; <a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">CSS Shadow 1 &sect;4.2</a>.</span>
+
+    <h3 id="matching">Matching algorithm</h3>
+    <p>For an element <var>E</var> whose <code>animation-timeline</code> is the tree-scoped reference <code>--n</code> captured with root <var>R</var>:</p>
+    <ol>
+      <li>Collect the candidate timelines named <code>--n</code> with Chrome's existing lookup (the Working Draft model): a timeline declared on <var>E</var> itself or on a flat-tree ancestor, or a descendant timeline that a <code>timeline-scope: --n</code> on an ancestor has lifted. The nearest declaration wins. Among several lifted descendants, the last one in tree order wins.</li>
+      <li>A candidate's name was declared with tree <var>T</var>, the root of its declaring stylesheet. The candidate <strong>matches</strong> only if <var>T</var> is <var>R</var> or an ancestor tree of <var>R</var> (a <em>loosely matched</em> tree-scoped name: &ldquo;also matches if the tree-scoped name is associated with an ancestor tree&rdquo;).</li>
+      <li>If no candidate matches, <var>E</var>'s animation is not associated with a timeline.</li>
+    </ol>
+    <p>Before this change, step 2 did not exist: any same-named candidate in the flat tree matched. Tree scoping does not let a name escape the search in step 1. It only removes candidates that come from a tree below the reference's tree.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-shadow-1/#tree-scoped-name-loosely-matched" target="_blank" rel="noopener">CSS Shadow 1 loosely matched tree-scoped names</a>; <a href="https://www.w3.org/TR/scroll-animations-1/#timeline-scoping" target="_blank" rel="noopener">Scroll-driven Animations WD &sect;4.2 Named Timeline Scoping and Lookup</a>; <a href="https://github.com/w3c/csswg-drafts/issues/13974" target="_blank" rel="noopener">csswg-drafts#13974</a>; <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-lookup.html" target="_blank" rel="noopener">WPT view-timeline-lookup.html</a>.</span>
+
+    <h3 id="errors">When nothing matches</h3>
+    <p>A reference that no longer matches is <strong>not an error</strong>. Nothing is thrown, the declaration stays valid, <code>CSS.supports()</code> is unaffected, and no event fires. The animation simply has no timeline: <code>animation.timeline === null</code>. How that looks varies, so do not rely on it. In the showcase's measurements, a timeline-less animation inside a scroller reported <code>playState</code> <code>"finished"</code> and, with <code>fill: both</code>, painted its last keyframe (a progress bar looked full). Another reported <code>"running"</code> with <code>currentTime</code> <code>null</code> and painted nothing. Detect it with the audit script in <a href="#example-audit">Examples</a>. There is no automatic fallback to the document timeline.</p>
+    <p>The result is the same in each of these cases: the name came from <code>scroll-timeline-name</code> or <code>view-timeline-name</code> and is declared in a tree below the reference; a <code>timeline-scope</code> names a timeline that no descendant in the reference's tree (or an ancestor tree) supplies; or the loosely matched check in step 2 of <a href="#matching">the matching algorithm</a> rejects every candidate. An ancestor's <code>timeline-scope</code> also blocks the reference from reaching a same-named timeline further out, so do not expect a different, outer timeline to be used instead (WPT <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-lookup.html" target="_blank" rel="noopener"><code>view-timeline-lookup.html</code></a>, &ldquo;ancestor search stops at timeline-scope&rdquo;).</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-animations-2/#valdef-animation-timeline-dashed-ident" target="_blank" rel="noopener">CSS Animations 2 animation-timeline &lt;dashed-ident&gt;</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/expose-the-timeline/" target="_blank" rel="noopener">Chrome Platform Showcase measurements (2026-12-04)</a>.</span>
+
+    <h3 id="migration">Migration: what stops matching, and how to fix it</h3>
+    <p><strong>What stops matching.</strong> Only one shape: a <em>name declared by a shadow stylesheet</em> (including through <code>:host</code> or <code>::slotted()</code>) used by an <code>animation-timeline</code> declared in an <em>outer</em> stylesheet. The usual case is a page rule animating light-DOM content that is slotted inside a component's scroller. ChromeStatus states the same thing for the use counter. Every other combination keeps its old result:</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="migration-caption">
+    <table class="doc-table scroll-table">
+      <caption id="migration-caption">Bindings in Chrome 158.0.8127.88 (gendn probe, 2026-12-06), checked against the showcase's Canary 161 measurements</caption>
+      <thead><tr><th scope="col">Pattern</th><th scope="col">Flat tree (default today)</th><th scope="col">Tree-scoped (<code>CSSTreeScopedScrollTimeline</code>)</th></tr></thead>
+      <tbody>
+        <tr><td>Shadow <code>.scroller { scroll-timeline-name: --panel }</code>; page <code>.bar { animation-timeline: --panel }</code> on a slotted bar</td><td>Binds</td><td><strong>No timeline</strong></td></tr>
+        <tr><td>Shadow <code>:host { scroll-timeline-name: --h }</code>; page reference on a slotted child</td><td>Binds</td><td><strong>No timeline</strong></td></tr>
+        <tr><td>Page <code>my-el::part(scroller) { scroll-timeline-name: --reader }</code>; page reference on a slotted bar</td><td>Binds</td><td>Binds</td></tr>
+        <tr><td>Page <code>::part()</code> name + page <code>timeline-scope</code> on a common ancestor; page reference on a sibling bar</td><td>Binds</td><td>Binds</td></tr>
+        <tr><td>Shadow <code>::slotted(.bar) { animation-timeline: --panel }</code> (the component animates the slotted bar)</td><td>Binds</td><td>Binds</td></tr>
+        <tr><td>Page-declared timeline; reference inside a shadow tree (outward)</td><td>Binds</td><td>Binds</td></tr>
+        <tr><td>Page <code>timeline-scope: --panel</code> around a shadow-declared <code>--panel</code></td><td>No timeline</td><td>No timeline</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>How to fix it</strong> (all of these work under both models, so you can ship them now):</p>
+    <ol>
+      <li><strong>Let the page declare the name.</strong> The component exposes its scroller with <code>part="scroller"</code>, and the page writes <code>my-el::part(scroller) { scroll-timeline-name: --reader; }</code>. Name and reference are now both in the page's tree. If the animated element is not inside the scroller, add <code>timeline-scope: --reader</code> on a common ancestor.</li>
+      <li><strong>Keep the animation inside the component.</strong> Declare <code>animation-timeline</code> in the shadow stylesheet, for example with <code>::slotted(.bar)</code>, so name and reference are both in the shadow tree.</li>
+      <li><strong>Read outward, not inward.</strong> A component may use any timeline the page declares, because names are loosely matched.</li>
+    </ol>
+    <p>Renaming does not help. Unlike the old collision problem, tree scoping blocks an inward reference whatever the name is.</p>
+    <pre tabindex="0"><code data-doc-test="css"><span class="hl-cm">/* Before: worked only with flat-tree matching (name from the shadow stylesheet) */</span>
+<span class="hl-ty">.page</span> <span class="hl-ty">.bar</span> { <span class="hl-attr">animation-timeline</span>: <span class="hl-attr">--panel</span>; }
+
+<span class="hl-cm">/* After: the page names the exposed part itself, then references its own name */</span>
+reading-panel<span class="hl-ty">::part</span>(scroller) { <span class="hl-attr">scroll-timeline-name</span>: <span class="hl-attr">--reader</span>; }
+<span class="hl-ty">.page</span> <span class="hl-ty">.bar</span> { <span class="hl-attr">animation-timeline</span>: <span class="hl-attr">--reader</span>; }</code></pre>
+    <span class="citation">Source: <a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">ChromeStatus 5097864555528192</a>; <a href="https://wpt.fyi/results/scroll-animations/css/scroll-timeline-name-shadow.html" target="_blank" rel="noopener">WPT scroll-timeline-name-shadow.html</a>; <a href="https://wpt.fyi/results/scroll-animations/css/view-timeline-subject-in-shadow-root-with-timeline-scope.html" target="_blank" rel="noopener">WPT view-timeline-subject-in-shadow-root-with-timeline-scope.html</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/expose-the-timeline/" target="_blank" rel="noopener">Chrome Platform Showcase: five ways across the shadow boundary</a>. The gendn probe is a local headless run with no public artifact. The showcase's published measurements are the public evidence for the same cases.</span>
+
+    <h3 id="context">Context and exposure</h3>
+    <p>This applies wherever named scroll or view timelines apply: any element, any stylesheet, in documents and in shadow roots created with <code>attachShadow()</code> or declarative shadow DOM. CSS Shadow's tree-scoping rules do not distinguish open from closed shadow roots. There is no JavaScript surface. <code>new ScrollTimeline({ source })</code> and <code>new ViewTimeline({ subject })</code> take elements, not names, so name scoping does not affect them. Pages without shadow DOM see no difference, because every name and reference is in the document tree. No secure context, permission or user activation is involved. In Chromium, the behaviour is gated by <code>CSSTreeScopedScrollTimeline</code>.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">CSS Shadow 1 &sect;4.2</a>; <a href="https://www.w3.org/TR/scroll-animations-1/#timeline-scoping" target="_blank" rel="noopener">Scroll-driven Animations WD &sect;4.2</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>.</span>
+
+    <h3 id="lifecycle">Timing and dynamic changes</h3>
+    <ul>
+      <li><strong>When it resolves:</strong> during style resolution, at the same point the existing name lookup runs. Moving a rule between a shadow stylesheet and a page stylesheet changes which tree owns the name. Attaching a shadow root, or slotting or unslotting content, changes which candidates the search finds.</li>
+      <li><strong>When it takes effect:</strong> the Scroll-driven Animations frame model says that if the final style and layout update &ldquo;would result in a change in the time or scope (see timeline-scope)&rdquo; of a timeline, it is not re-sampled &ldquo;until the next update of the rendering&rdquo;. A binding gained or lost therefore shows up one frame later. <code>getComputedStyle()</code> and similar forced updates can see a stale timeline.</li>
+      <li><strong>Rollout:</strong> the runtime feature is not yet <code>stable</code>. Until it is, Chrome stable matches over the flat tree, and code must work under both models (see <a href="#migration">Migration</a>).</li>
+    </ul>
+    <span class="citation">Source: <a href="https://www.w3.org/TR/scroll-animations-1/#html-processing-model-event-loop" target="_blank" rel="noopener">Scroll-driven Animations WD &sect;5.1 HTML Processing Model: Event loop</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>; <a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">ChromeStatus</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/expose-the-timeline/"
+        title="Live example — Five ways across the shadow boundary" loading="lazy" width="100%" height="520"
+        style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live interactive example: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/expose-the-timeline/" target="_blank" rel="noopener">Five ways across the shadow boundary</a> (also see <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/start/" target="_blank" rel="noopener">Reaching into a component's timeline</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/name-collision/" target="_blank" rel="noopener">Two timelines called --progress</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/many-components/" target="_blank" rel="noopener">The same name in hundreds of components</a> and <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/scroll-spy-reader/" target="_blank" rel="noopener">A scroll-spy reader component</a>).<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; Tree-scope animation timeline names</a></span></figcaption>
+    </figure>
+
+    <h3 id="example-broken-and-fixed">A shadow-root timeline that stops matching, and the fix</h3>
+    <p>Save this as an HTML file and open it twice: once in Chrome normally, and once launched with <code>--enable-blink-features=CSSTreeScopedScrollTimeline</code>. The report line reads <code>broken: bound to .scroller</code> under flat-tree matching and <code>broken: no timeline</code> with tree-scoped names. The two fixed bars stay bound to the component's scroller in both. The component declares <code>--panel</code> in its shadow stylesheet with <code>scroll-timeline-name</code>, so that name is tree-scoped (and loosely matched) to the shadow root. A <code>view-timeline-name</code> would behave the same way. The page then uses <code>::part()</code>, <code>timeline-scope</code> and its own names for the fix. Under reduced motion or without scroll-driven animation support, the bars do not animate and the report says so. Verified in Chrome 158.0.8127.88 with no flag, with the flag, and with experimental web platform features.</p>
+    <pre tabindex="0"><code data-doc-test="html"><span class="hl-kw">&lt;!doctype html&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">html</span> <span class="hl-attr">lang</span><span class="hl-pun">=</span><span class="hl-str">"en"</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">meta</span> <span class="hl-attr">charset</span><span class="hl-pun">=</span><span class="hl-str">"utf-8"</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">title</span><span class="hl-pun">&gt;</span>Tree-scoped timeline names: broken and fixed<span class="hl-pun">&lt;/</span><span class="hl-ty">title</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">style</span><span class="hl-pun">&gt;</span>
+  <span class="hl-kw">@keyframes</span> grow { from { <span class="hl-attr">scale</span>: <span class="hl-num">0</span> <span class="hl-num">1</span>; } to { <span class="hl-attr">scale</span>: <span class="hl-num">1</span> <span class="hl-num">1</span>; } }
+  <span class="hl-ty">.bar</span> { <span class="hl-attr">block-size</span>: <span class="hl-num">8px</span>; <span class="hl-attr">background</span>: currentColor; <span class="hl-attr">transform-origin</span>: <span class="hl-num">0</span> <span class="hl-num">50</span>%; }
+
+  <span class="hl-kw">@supports</span> (animation-timeline: scroll()) {
+    <span class="hl-kw">@media</span> (prefers-reduced-motion: no-preference) {
+      .bar { <span class="hl-attr">animation</span>: grow linear both; }
+
+      <span class="hl-cm">/* BROKEN once names are tree-scoped: --panel is declared by the
+         component's shadow stylesheet, but this reference is in the page
+         stylesheet. A page reference cannot match a shadow-tree name. */</span>
+      #broken .bar { <span class="hl-attr">animation-timeline</span>: <span class="hl-attr">--panel</span>; }
+
+      <span class="hl-cm">/* FIXED: the page declares its own name on the exposed ::part().
+         The name and the reference are now both in the page's tree. */</span>
+      #fixed reading-panel::part(scroller) {
+        <span class="hl-attr">scroll-timeline-name</span>: <span class="hl-attr">--reader</span>;
+        <span class="hl-attr">scroll-timeline-axis</span>: block;
+      }
+      #fixed .bar { <span class="hl-attr">animation-timeline</span>: <span class="hl-attr">--reader</span>; }
+
+      <span class="hl-cm">/* FIXED for a bar outside the component: timeline-scope on a common
+         ancestor makes the page-declared name visible to the sibling. */</span>
+      #sibling { <span class="hl-attr">timeline-scope</span>: <span class="hl-attr">--reader-2</span>; }
+      #sibling reading-panel::part(scroller) { <span class="hl-attr">scroll-timeline-name</span>: <span class="hl-attr">--reader-2</span>; }
+      #sibling &gt; .bar { <span class="hl-attr">animation-timeline</span>: <span class="hl-attr">--reader-2</span>; }
+    }
+  }
+<span class="hl-pun">&lt;/</span><span class="hl-ty">style</span><span class="hl-pun">&gt;</span>
+
+<span class="hl-pun">&lt;</span><span class="hl-ty">section</span> <span class="hl-attr">id</span><span class="hl-pun">=</span><span class="hl-str">"broken"</span><span class="hl-pun">&gt;</span>
+  <span class="hl-pun">&lt;</span><span class="hl-ty">reading-panel</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;</span><span class="hl-ty">div</span> <span class="hl-attr">class</span><span class="hl-pun">=</span><span class="hl-str">"bar"</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">div</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">reading-panel</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;/</span><span class="hl-ty">section</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">section</span> <span class="hl-attr">id</span><span class="hl-pun">=</span><span class="hl-str">"fixed"</span><span class="hl-pun">&gt;</span>
+  <span class="hl-pun">&lt;</span><span class="hl-ty">reading-panel</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;</span><span class="hl-ty">div</span> <span class="hl-attr">class</span><span class="hl-pun">=</span><span class="hl-str">"bar"</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">div</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">reading-panel</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;/</span><span class="hl-ty">section</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">section</span> <span class="hl-attr">id</span><span class="hl-pun">=</span><span class="hl-str">"sibling"</span><span class="hl-pun">&gt;</span>
+  <span class="hl-pun">&lt;</span><span class="hl-ty">reading-panel</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">reading-panel</span><span class="hl-pun">&gt;</span>
+  <span class="hl-pun">&lt;</span><span class="hl-ty">div</span> <span class="hl-attr">class</span><span class="hl-pun">=</span><span class="hl-str">"bar"</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">div</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;/</span><span class="hl-ty">section</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">output</span> <span class="hl-attr">id</span><span class="hl-pun">=</span><span class="hl-str">"report"</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">output</span><span class="hl-pun">&gt;</span>
+
+<span class="hl-pun">&lt;</span><span class="hl-ty">script</span><span class="hl-pun">&gt;</span>
+  customElements.define(<span class="hl-str">"reading-panel"</span>, <span class="hl-kw">class</span> <span class="hl-kw">extends</span> <span class="hl-ty">HTMLElement</span> {
+    constructor() {
+      <span class="hl-kw">super</span>();
+      <span class="hl-kw">this</span>.attachShadow({ mode: <span class="hl-str">"open"</span> }).innerHTML = <span class="hl-str">`
+        &lt;style&gt;
+          /* A component-private name, tree-scoped to this shadow root. */
+          .scroller {
+            display: block;
+            block-size: 6rem;
+            overflow-y: auto;
+            scroll-timeline-name: --panel;
+          }
+          .content { block-size: 24rem; }
+        &lt;/style&gt;
+        &lt;div class="scroller" part="scroller"&gt;
+          &lt;slot&gt;&lt;/slot&gt;
+          &lt;div class="content"&gt;Scroll me&lt;/div&gt;
+        &lt;/div&gt;`</span>;
+    }
+  });
+
+  <span class="hl-cm">// Report which scroller each bar is bound to.</span>
+  requestAnimationFrame(() =&gt; {
+    <span class="hl-kw">const</span> lines = [];
+    <span class="hl-kw">for</span> (<span class="hl-kw">const</span> section <span class="hl-kw">of</span> document.querySelectorAll(<span class="hl-str">"section"</span>)) {
+      <span class="hl-kw">const</span> [animation] = section.querySelector(<span class="hl-str">".bar"</span>).getAnimations();
+      <span class="hl-kw">if</span> (!animation) {
+        lines.push(<span class="hl-str">`</span><span class="hl-pun">${</span>section.id<span class="hl-pun">}</span><span class="hl-str">: no animation (unsupported or reduced motion)`</span>);
+        <span class="hl-kw">continue</span>;
+      }
+      <span class="hl-kw">const</span> source = animation.timeline?.source;
+      lines.push(<span class="hl-str">`</span><span class="hl-pun">${</span>section.id<span class="hl-pun">}</span><span class="hl-str">: </span><span class="hl-pun">${</span>source ? <span class="hl-str">"bound to ."</span> + source.className : <span class="hl-str">"no timeline"</span><span class="hl-pun">}</span><span class="hl-str">`</span>);
+    }
+    document.querySelector(<span class="hl-str">"#report"</span>).textContent = lines.join(<span class="hl-str">" | "</span>);
+  });
+<span class="hl-pun">&lt;/</span><span class="hl-ty">script</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;/</span><span class="hl-ty">html</span><span class="hl-pun">&gt;</span></code></pre>
+    <span class="citation">Source: <a href="https://wpt.fyi/results/scroll-animations/css/scroll-timeline-name-shadow.html" target="_blank" rel="noopener">WPT scroll-timeline-name-shadow.html</a>; <a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">CSS Shadow 1 &sect;4.2</a>; <a href="https://www.w3.org/TR/scroll-animations-1/#propdef-timeline-scope" target="_blank" rel="noopener">timeline-scope (WD)</a>.</span>
+
+    <h3 id="example-audit">Audit a page for references that will stop matching</h3>
+    <p>This script lists CSS animations that name a timeline but have none. Run it in DevTools on a page loaded with the flag and compare the result with a run without it. Anything new in the flagged run is an inward reference that will break. It reads open shadow roots only. Closed roots are not reachable from script.</p>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-cm">// Audit a page before tree-scoped names ship: list CSS animations whose</span>
+<span class="hl-cm">// animation-timeline names a &lt;dashed-ident&gt; but that are bound to no timeline.</span>
+<span class="hl-cm">// Run it in DevTools with and without --enable-blink-features=CSSTreeScopedScrollTimeline</span>
+<span class="hl-cm">// and compare the two lists.</span>
+<span class="hl-kw">function</span> findUnboundNamedTimelines(root = document) {
+  <span class="hl-kw">const</span> unbound = [];
+  <span class="hl-kw">const</span> roots = [root];
+  <span class="hl-kw">for</span> (<span class="hl-kw">const</span> el <span class="hl-kw">of</span> root.querySelectorAll(<span class="hl-str">"*"</span>)) {
+    <span class="hl-kw">if</span> (el.shadowRoot) roots.push(el.shadowRoot); <span class="hl-cm">// open shadow roots only</span>
+  }
+  <span class="hl-kw">for</span> (<span class="hl-kw">const</span> scope <span class="hl-kw">of</span> roots) {
+    <span class="hl-kw">for</span> (<span class="hl-kw">const</span> animation <span class="hl-kw">of</span> scope.getAnimations()) {
+      <span class="hl-kw">const</span> element = animation.effect?.target;
+      <span class="hl-kw">if</span> (!(animation <span class="hl-kw">instanceof</span> <span class="hl-ty">CSSAnimation</span>) || !element) <span class="hl-kw">continue</span>;
+      <span class="hl-kw">const</span> timelineNames = getComputedStyle(element).animationTimeline;
+      <span class="hl-kw">if</span> (<span class="hl-str">/--[\w-]+/</span>.test(timelineNames) &amp;&amp; animation.timeline === <span class="hl-num">null</span>) {
+        unbound.push({ element, animationName: animation.animationName, timelineNames });
+      }
+    }
+  }
+  <span class="hl-kw">return</span> unbound;
+}
+
+console.table(findUnboundNamedTimelines());</code></pre>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-animations-2/#valdef-animation-timeline-dashed-ident" target="_blank" rel="noopener">CSS Animations 2 animation-timeline &lt;dashed-ident&gt;</a>; <a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">ChromeStatus 5097864555528192</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+    <table class="doc-table compat-table">
+      <caption id="compat-caption">Named timelines per <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/scroll-timeline-name.json" target="_blank" rel="noopener">BCD</a> (v8.1.12) and tree-scoped matching per ChromeStatus and the Chromium flags file (checked 2026-12-06)</caption>
+      <thead><tr><th scope="col">Browser</th><th scope="col"><code>scroll-timeline-name</code> / <code>view-timeline-name</code> / <code>animation-timeline</code></th><th scope="col"><code>timeline-scope</code></th><th scope="col">Tree-scoped name matching</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Chrome (desktop &amp; Android)</th><td>115</td><td>116</td><td>No (flat tree). Behind <code>CSSTreeScopedScrollTimeline</code> (experimental, present in 158); ChromeStatus targets 161</td></tr>
+        <tr><th scope="row">Edge</th><td>115</td><td>116</td><td>No. Chromium-based; expected to follow Chrome (unverified)</td></tr>
+        <tr><th scope="row">WebView Android</th><td>115</td><td>116</td><td>No. ChromeStatus targets 161</td></tr>
+        <tr><th scope="row">Firefox (desktop &amp; Android)</th><td>159</td><td>159</td><td>Yes, per ChromeStatus. Not tracked in BCD, so the first version is unknown</td></tr>
+        <tr><th scope="row">Safari (macOS &amp; iOS)</th><td>26</td><td>26</td><td>Yes, per ChromeStatus. Not tracked in BCD, so the first version is unknown</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>BCD data: <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/scroll-timeline-name.json" target="_blank" rel="noopener"><code>css.properties.scroll-timeline-name</code></a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/view-timeline-name.json" target="_blank" rel="noopener"><code>view-timeline-name</code></a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/timeline-scope.json" target="_blank" rel="noopener"><code>timeline-scope</code></a> and <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/animation-timeline.json" target="_blank" rel="noopener"><code>animation-timeline</code></a>. None of them has a subfeature for tree-scoped matching or shadow DOM. <code>timeline-scope: all</code>, from the Editor's Draft, is listed for Chrome 146 behind <code>#enable-experimental-web-platform-features</code>, and that value is not part of this change. <a href="https://wpt.fyi/results/scroll-animations/css/scroll-timeline-name-shadow.html" target="_blank" rel="noopener">WPT results</a> show per-engine behaviour for the shadow cases.</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/scroll-timeline-name.json" target="_blank" rel="noopener">BCD scroll-timeline-name</a>; <a href="https://api.webstatus.dev/v1/features/scroll-driven-animations" target="_blank" rel="noopener">webstatus.dev scroll-driven-animations</a>; <a href="https://chromestatus.com/api/v0/features/5097864555528192" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p>The change tightens encapsulation. A page can no longer bind its animations to a timeline name that a component keeps private, and a component's private names can no longer capture a page's references. That is the &ldquo;reduce opportunities for leaking shadow DOM internals&rdquo; rationale in ChromeStatus. It adds no network, storage or permission surface. The Scroll-driven Animations spec lists no known privacy or security impacts. Shadow DOM is still not a security boundary: open shadow roots remain fully scriptable, and <code>::part()</code> exposes exactly what a component chooses to expose.</p>
+    <span class="citation">Source: <a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">ChromeStatus 5097864555528192</a>; <a href="https://www.w3.org/TR/scroll-animations-1/#privacy-considerations" target="_blank" rel="noopener">Scroll-driven Animations WD &sect;6 Privacy Considerations</a>; <a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">CSS Shadow 1 &sect;4.2</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Specifications">
+    <table class="doc-table">
+      <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://www.w3.org/TR/scroll-animations-1/" target="_blank" rel="noopener">Scroll-driven Animations (W3C Working Draft, 2023-06-06)</a></td><td><a href="https://www.w3.org/TR/scroll-animations-1/#timeline-scoping" target="_blank" rel="noopener">&sect;4.2 Named Timeline Scoping and Lookup</a></td></tr>
+        <tr><td><a href="https://drafts.csswg.org/scroll-animations-1/" target="_blank" rel="noopener">Scroll-driven Animations Module Level 1 (Editor's Draft, 2026-09-25)</a></td><td><a href="https://drafts.csswg.org/scroll-animations-1/#timeline-scoping" target="_blank" rel="noopener">&sect;4.2 Named Timeline Scoping and Lookup</a> (global-by-default model; tree-scoping text from #13974 not yet edited in)</td></tr>
+        <tr><td><a href="https://drafts.csswg.org/css-shadow-1/" target="_blank" rel="noopener">CSS Shadow Module Level 1 (Editor's Draft, formerly CSS Scoping)</a></td><td><a href="https://drafts.csswg.org/css-shadow-1/#shadow-names" target="_blank" rel="noopener">&sect;4.2 Name-Defining Constructs and Inheritance</a></td></tr>
+        <tr><td><a href="https://drafts.csswg.org/css-animations-2/" target="_blank" rel="noopener">CSS Animations Level 2</a></td><td><a href="https://drafts.csswg.org/css-animations-2/#propdef-animation-timeline" target="_blank" rel="noopener"><code>animation-timeline</code></a></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scroll-timeline-name" target="_blank" rel="noopener">MDN &mdash; <code>scroll-timeline-name</code></a> &middot; <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/view-timeline-name" target="_blank" rel="noopener"><code>view-timeline-name</code></a> &middot; <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/timeline-scope" target="_blank" rel="noopener"><code>timeline-scope</code></a> &middot; <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/animation-timeline" target="_blank" rel="noopener"><code>animation-timeline</code></a></li>
+      <li><a href="https://github.com/w3c/csswg-drafts/issues/13974" target="_blank" rel="noopener">CSSWG issue 13974 &mdash; timeline lookup and the flat tree</a></li>
+      <li><a href="https://github.com/w3c/csswg-drafts/issues/12581" target="_blank" rel="noopener">CSSWG issue 12581 &mdash; global timeline names (separate change)</a></li>
+      <li><a href="https://webstatus.dev/features/scroll-driven-animations" target="_blank" rel="noopener">webstatus.dev &mdash; Scroll-driven animations</a></li>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/tree-scope-animation-timeline-names/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; Tree-scope animation timeline names</a></li>
+      <li><a href="https://chromestatus.com/feature/5097864555528192" target="_blank" rel="noopener">ChromeStatus &mdash; Tree-scope animation timeline names (5097864555528192)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
