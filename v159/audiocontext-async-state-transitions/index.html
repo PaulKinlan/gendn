@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AudioContext async state transitions — Chrome 159 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 44rem; }
+    .compat-table th, .compat-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+    .compat-table th[scope="row"] code { overflow-wrap: anywhere; }
+    .timeline-table { min-width: 34rem; }
+    .example-embed { margin: 1.5rem 0; }
+    .example-embed iframe { display: block; inline-size: 100%; max-inline-size: 100%; }
+    .example-embed figcaption { font-size: 0.85rem; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v159/">&larr; Chrome 159 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v159 &middot; web audio &middot; in developer trial (behind a flag)</p>
+    <h1>AudioContext async state transitions</h1>
+    <p class="lede">Chrome changes <code>AudioContext.state</code> synchronously: a new context reads <code>"running"</code> on the next line, and <code>"suspended"</code> right after <code>suspend()</code>. The Web Audio spec, Firefox and Safari change it later, in a queued task. Behind a flag in Chrome 159, Chrome follows the spec: a new context reads <code>"suspended"</code> until the device starts, and a context you just suspended still reads <code>"running"</code> until the <code>suspend()</code> promise settles. No method, attribute or event is added; only <em>when</em> <code>state</code> changes moves.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Web Audio is Baseline Widely available; the spec&rsquo;s asynchronous timing is Firefox and Safari only (Chrome behind a flag)</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; 159 behind a flag (no ship milestone yet)</li>
+        <li class="limited">Edge &middot; Chromium-based, same flag</li>
+        <li>Firefox &middot; Spec behaviour (passes the WPT tests, per <a href="https://chromestatus.com/feature/5121097476472832" target="_blank" rel="noopener">ChromeStatus</a>)</li>
+        <li>Safari &middot; Spec behaviour (passes the WPT tests, per <a href="https://chromestatus.com/feature/5121097476472832" target="_blank" rel="noopener">ChromeStatus</a>)</li>
+      </ul>
+      <p>The <a href="https://webstatus.dev/features/web-audio" target="_blank" rel="noopener"><code>web-audio</code> web-feature</a> is <strong>Baseline Widely available</strong> on <a href="https://api.webstatus.dev/v1/features/web-audio" target="_blank" rel="noopener">webstatus.dev</a> (Baseline low date 2021-04-26, high date 2023-10-26). That status covers the API surface, which this change leaves as it is. Neither webstatus.dev nor <a href="https://github.com/mdn/browser-compat-data/blob/main/api/BaseAudioContext.json" target="_blank" rel="noopener">BCD</a> tracks the timing of state changes, so the per-engine timing above comes from the <a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">ChromeStatus API record</a> (checked 2026-12-13). See <a href="#browser-compatibility">Browser compatibility</a>.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Developer trial (behind a flag) in Chrome 159. No shipping milestone yet.</strong>
+    <p>In the <a href="https://chromestatus.com/api/v0/features?milestone=159" target="_blank" rel="noopener">milestone 159 listing</a> this feature is filed under <em>In developer trial (Behind a flag)</em>, from Chrome 159 on desktop and Android. <a href="https://chromestatus.com/feature/5121097476472832" target="_blank" rel="noopener">ChromeStatus 5121097476472832</a> records no shipping milestone and no blink-dev intent thread yet. To try it, turn on <code>chrome://flags/#enable-experimental-web-platform-features</code>, or launch Chrome with <code>--enable-blink-features=AudioContextAsyncStateTransitions</code>. The runtime feature <code>AudioContextAsyncStateTransitions</code> has <code>status: "experimental"</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a> on Chromium main (read 2026-12-13). Code that reads <code>state</code> on the line after <code>new AudioContext()</code> or <code>suspend()</code> gets different answers with and without the flag, so use the <code>statechange</code> event or the promises instead.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it exists</a></li>
+      <li><a href="#syntax">Syntax &amp; behaviour</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+      <li><a href="#see-also">See also</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="glance-caption">
+      <table class="doc-table">
+        <caption id="glance-caption">Chrome 159 metadata for AudioContext async state transitions</caption>
+        <tbody>
+          <tr><th scope="row">Status in Chrome 159</th><td>In developer trial (Behind a flag), desktop and Android, per the <a href="https://chromestatus.com/api/v0/features?milestone=159" target="_blank" rel="noopener">milestone 159 listing</a> and the <a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">ChromeStatus API record</a> (dev-trial stage: desktop 159, Android 159; ship stage: no milestone)</td></tr>
+          <tr><th scope="row">Feature type</th><td>Chromium catches up (spec alignment with Firefox and Safari)</td></tr>
+          <tr><th scope="row">Flag</th><td><code>chrome://flags/#enable-experimental-web-platform-features</code> or <code>--enable-blink-features=AudioContextAsyncStateTransitions</code> (runtime feature and Finch name <code>AudioContextAsyncStateTransitions</code>, <code>status: "experimental"</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>)</td></tr>
+          <tr><th scope="row">Specification</th><td><a href="https://webaudio.github.io/web-audio-api/#AudioContext-constructors" target="_blank" rel="noopener">Web Audio API &sect;1.2.1 <code>AudioContext</code> constructor</a>; <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-suspend" target="_blank" rel="noopener"><code>suspend()</code></a>; <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-resume" target="_blank" rel="noopener"><code>resume()</code></a> (Editor&rsquo;s Draft, 17 November 2026)</td></tr>
+          <tr><th scope="row">Implementation</th><td><a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/webaudio/audio_context.cc" target="_blank" rel="noopener">Blink <code>audio_context.cc</code></a> (branches on <code>RuntimeEnabledFeatures::AudioContextAsyncStateTransitionsEnabled()</code>)</td></tr>
+          <tr><th scope="row">Web platform tests</th><td><a href="https://wpt.fyi/results/webaudio/the-audio-api/the-audiocontext-interface/constructor-allowed-to-start.html" target="_blank" rel="noopener">constructor-allowed-to-start.html</a>; <a href="https://wpt.fyi/results/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-suspend-resume.html" target="_blank" rel="noopener">audiocontext-suspend-resume.html</a></td></tr>
+          <tr><th scope="row">Sample</th><td><a href="https://blogs.igalia.com/blee/codecamp/audio_context_state_transition_test" target="_blank" rel="noopener">Igalia state-transition test page</a></td></tr>
+          <tr><th scope="row">Tracking bug</th><td><a href="https://issues.chromium.org/issues/40140417" target="_blank" rel="noopener">issues.chromium.org/40140417</a></td></tr>
+          <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5121097476472832" target="_blank" rel="noopener">5121097476472832 &mdash; AudioContext async state transitions</a> (<a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">API record</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <span class="citation">Source: <a href="https://chromestatus.com/feature/5121097476472832" target="_blank" rel="noopener">chromestatus.com/feature/5121097476472832</a>; <a href="https://chromestatus.com/api/v0/features?milestone=159" target="_blank" rel="noopener">ChromeStatus milestone 159 listing</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="why">why it exists</h2>
+    <p>The spec makes every <code>AudioContext</code> state change asynchronous. The page asks for a change on the control thread, the rendering thread does the work, and a queued media element task then updates <code>state</code> and fires <code>statechange</code>. Firefox and Safari do this. Chrome sets <code>state</code> to <code>"running"</code> inside the constructor and to <code>"suspended"</code> inside <code>suspend()</code>, so the same line of code reads different values in Chrome than in the other engines. ChromeStatus says the compatibility risk is limited to pages that read <code>state</code> while a transition is still pending, right after construction or right after <code>suspend()</code>, and depend on Chrome&rsquo;s current values. Code that uses the <code>statechange</code> event or the promises from <code>resume()</code> and <code>suspend()</code> works the same before and after.</p>
+    <span class="citation">Source: <a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">ChromeStatus summary and interop_compat_risks (5121097476472832)</a>; <a href="https://webaudio.github.io/web-audio-api/#AudioContext-constructors" target="_blank" rel="noopener">Web Audio API &sect;1.2.1</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>The API surface does not change. These are the members whose timing changes, quoted from the spec&rsquo;s WebIDL (other members omitted):</p>
+    <pre tabindex="0"><code data-doc-test="idl">enum AudioContextState {
+    "suspended",
+    "running",
+    "closed",
+    "interrupted"
+};
+
+[Exposed=Window]
+interface BaseAudioContext : EventTarget {
+    // ...
+    readonly attribute AudioContextState state;
+    attribute EventHandler onstatechange;
+    // ...
+};
+
+[Exposed=Window]
+interface AudioContext : BaseAudioContext {
+    constructor (optional AudioContextOptions contextOptions = {});
+    // ...
+    Promise&lt;undefined&gt; resume ();
+    Promise&lt;undefined&gt; suspend ();
+    Promise&lt;undefined&gt; close ();
+    // ...
+};</code></pre>
+    <p>This page covers four behaviours: <a href="#constructor-transition">the constructor&rsquo;s first transition to <code>"running"</code></a>, <a href="#suspend-transition">the transition after <code>suspend()</code></a>, <a href="#resume-transition"><code>resume()</code> and <code>close()</code></a>, and <a href="#state-and-statechange">reading <code>state</code> and handling <code>statechange</code></a>.</p>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#enumdef-audiocontextstate" target="_blank" rel="noopener">Web Audio API <code>AudioContextState</code></a>; <a href="https://webaudio.github.io/web-audio-api/#BaseAudioContext" target="_blank" rel="noopener"><code>BaseAudioContext</code> IDL</a>; <a href="https://webaudio.github.io/web-audio-api/#AudioContext" target="_blank" rel="noopener"><code>AudioContext</code> IDL</a>.</span>
+
+    <h3 id="constructor-transition">Constructor: <code>new AudioContext()</code> reads <code>"suspended"</code> first</h3>
+    <p><strong>Inputs.</strong> <code>contextOptions</code> (<code>AudioContextOptions</code>, optional): <code>latencyHint</code>, <code>sampleRate</code>, <code>sinkId</code> and <code>renderSizeHint</code>. None of them change the timing described here.</p>
+    <p><strong>What the spec does.</strong> The constructor sets <code>[[control thread state]]</code> and <code>[[rendering thread state]]</code> to <code>suspended</code>. If the context is <dfn>allowed to start</dfn>, it sends a control message to start processing and returns the new context. When the device has started, the rendering thread sets <code>[[rendering thread state]]</code> to <code>running</code> and queues a media element task. That task sets <code>state</code> to <code>"running"</code> and fires <code>statechange</code>. If the context is not allowed to start (the user agent may require sticky activation), it stays <code>"suspended"</code> until a later <code>resume()</code> is allowed.</p>
+    <p><strong>Output.</strong> A new <code>AudioContext</code>. With the flag, <code>ctx.state</code> is <code>"suspended"</code> on the next line even when autoplay is allowed, and becomes <code>"running"</code> one media element task later, with a <code>statechange</code> event. Without the flag, Chrome calls <code>SetContextState(kRunning)</code> inside the constructor, so <code>ctx.state</code> is already <code>"running"</code>.</p>
+    <p>Measured on this site&rsquo;s test machine (headless Chrome for Testing 158.0.8127.88, Linux, autoplay allowed, 2026-12-13): without the flag, <code>new AudioContext().state</code> read <code>"running"</code>. With <code>--enable-blink-features=AudioContextAsyncStateTransitions</code> it read <code>"suspended"</code>, then <code>"running"</code> 300 ms later.</p>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#AudioContext-constructors" target="_blank" rel="noopener">Web Audio API &sect;1.2.1 constructor steps</a>; <a href="https://webaudio.github.io/web-audio-api/#allowed-to-start" target="_blank" rel="noopener">allowed to start</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/webaudio/audio_context.cc" target="_blank" rel="noopener">Blink <code>AudioContext::ScheduleInitialTransitionToRunning()</code></a>; <a href="https://wpt.fyi/results/webaudio/the-audio-api/the-audiocontext-interface/constructor-allowed-to-start.html" target="_blank" rel="noopener">WPT constructor-allowed-to-start.html</a>.</span>
+
+    <h3 id="suspend-transition"><code>suspend()</code>: <code>state</code> stays <code>"running"</code> until the promise settles</h3>
+    <p><strong>Syntax.</strong> <code>ctx.suspend()</code> takes no arguments and returns <code>Promise&lt;undefined&gt;</code>.</p>
+    <p><strong>What the spec does.</strong> <code>suspend()</code> sets <code>[[suspended by user]]</code> to true and <code>[[control thread state]]</code> to <code>suspended</code>, then queues a control message and returns the promise. The rendering thread releases system resources, sets <code>[[rendering thread state]]</code> to <code>suspended</code>, and queues a media element task. That task resolves the promise and then, if <code>state</code> is not already <code>"suspended"</code>, sets it to <code>"suspended"</code> and queues a further task to fire <code>statechange</code>.</p>
+    <p><strong>Output.</strong> With the flag, Blink keeps rendering and posts <code>PerformTransitionToSuspended()</code> as a media element task. That task stops rendering, sets <code>state</code> to <code>"suspended"</code> and resolves the promise. So <code>ctx.state</code> reads <code>"running"</code> on the line after <code>suspend()</code> and <code>"suspended"</code> inside the promise&rsquo;s <code>.then()</code>. Without the flag, Blink stops rendering, sets <code>"suspended"</code> and returns an already-resolved promise, all inside the call.</p>
+    <p>Measured (same machine as above): <code>state</code> right after <code>suspend()</code> read <code>"suspended"</code> without the flag and <code>"running"</code> with it. Both read <code>"suspended"</code> after <code>await ctx.suspend()</code>.</p>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-suspend" target="_blank" rel="noopener">Web Audio API <code>suspend()</code> steps</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/webaudio/audio_context.cc" target="_blank" rel="noopener">Blink <code>AudioContext::suspendContext()</code> and <code>PerformTransitionToSuspended()</code></a>.</span>
+
+    <h3 id="resume-transition"><code>resume()</code> and <code>close()</code></h3>
+    <p><strong><code>resume()</code></strong> already changed <code>state</code> asynchronously in Chrome, and still does. It reads <code>"suspended"</code> on the next line with or without the flag, and <code>"running"</code> once the promise resolves. The flag changes one detail: with it, every <code>resume()</code> is settled by a queued <code>PerformTransitionToRunning()</code> task in call order, including a <code>resume()</code> on a context that is already running. Without it, a <code>resume()</code> on a running context resolves without that task. If the context is not allowed to start, the promise stays pending until it is, in both modes.</p>
+    <p><strong><code>close()</code></strong> is not changed by this feature. Chrome sets <code>state</code> to <code>"closed"</code> inside the call with or without the flag. With the flag, a <code>suspend()</code> or <code>resume()</code> promise that is still pending when <code>close()</code> runs is rejected with an <code>InvalidStateError</code> (<code>"AudioContext is closed."</code>), and the pending transition is cancelled.</p>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-resume" target="_blank" rel="noopener">Web Audio API <code>resume()</code> steps</a>; <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-close" target="_blank" rel="noopener"><code>close()</code> steps</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/webaudio/audio_context.cc" target="_blank" rel="noopener">Blink <code>resumeContext()</code>, <code>ScheduleTransitionsToRunning()</code>, <code>closeContext()</code> and <code>DidClose()</code></a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/webaudio/base_audio_context.cc" target="_blank" rel="noopener">Blink <code>RejectPendingPromiseResolversWithException()</code></a>.</span>
+
+    <h3 id="state-and-statechange">Reading <code>state</code> and handling <code>statechange</code></h3>
+    <p><code>state</code> is a read-only <code>AudioContextState</code>: <code>"suspended"</code>, <code>"running"</code>, <code>"closed"</code> or <code>"interrupted"</code>. <code>statechange</code> is a plain <code>Event</code>; it carries no state, so a handler reads <code>ctx.state</code> when it runs. When several transitions are queued in one task, a handler can read a later state than the one its event was fired for. The <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/transition-ledger/" target="_blank" rel="noopener">transition ledger demo</a> shows this.</p>
+    <p><strong>Spec ambiguity.</strong> The <code>state</code> attribute definition says getting it &ldquo;returns the contents of the <code>[[control thread state]]</code> slot&rdquo;, and <code>suspend()</code> sets that slot at once. But the algorithms set &ldquo;the <code>state</code> attribute&rdquo; in queued tasks, and the WPT tests, Firefox, Safari and Chrome&rsquo;s flagged code all follow the queued-task reading. This page documents that reading.</p>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-state" target="_blank" rel="noopener">Web Audio API <code>state</code></a>; <a href="https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-onstatechange" target="_blank" rel="noopener"><code>onstatechange</code></a>; <a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">ChromeStatus record (WPT pass notes for Firefox and Safari)</a>.</span>
+
+    <h3 id="errors">Errors and recovery</h3>
+    <ul>
+      <li>The constructor throws <code>InvalidStateError</code> if the document is not fully active. A <code>renderSizeHint</code> integer outside the supported range throws <code>NotSupportedError</code>. Neither depends on the flag.</li>
+      <li><code>suspend()</code> and <code>resume()</code> reject with <code>InvalidStateError</code> on a closed context, or when the document is not fully active.</li>
+      <li>With the flag, pending <code>suspend()</code> and <code>resume()</code> promises reject with <code>InvalidStateError</code> if <code>close()</code> runs first. Await the promise, or check <code>state</code> in a <code>statechange</code> handler, before you treat the transition as done.</li>
+      <li>If the output device cannot be acquired, the spec fires <code>error</code> at the context and the context stays <code>"suspended"</code>. Listen for <code>error</code>, or offer a retry button that calls <code>resume()</code>.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#AudioContext-constructors" target="_blank" rel="noopener">Web Audio API constructor</a>; <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-suspend" target="_blank" rel="noopener"><code>suspend()</code></a>; <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-onerror" target="_blank" rel="noopener"><code>onerror</code></a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/webaudio/audio_context.cc" target="_blank" rel="noopener">Blink <code>audio_context.cc</code></a>.</span>
+
+    <h3 id="context">Context and exposure</h3>
+    <p><code>AudioContext</code> is <code>[Exposed=Window]</code>; there is no worker or worklet form. The change applies to <code>AudioContext</code> only. An <code>OfflineAudioContext</code>&rsquo;s state is driven by <code>startRendering()</code> and is out of scope. No permission or secure context is needed. Autoplay policy still decides whether a context is allowed to start.</p>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#AudioContext" target="_blank" rel="noopener">Web Audio API <code>AudioContext</code> IDL</a>; <a href="https://webaudio.github.io/web-audio-api/#allowed-to-start" target="_blank" rel="noopener">allowed to start</a>.</span>
+
+    <h3 id="lifecycle">Lifecycle: what <code>state</code> reads, and when</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="timeline-caption">
+      <table class="doc-table timeline-table">
+        <caption id="timeline-caption">Value of <code>ctx.state</code> at each read point, Chrome without and with <code>AudioContextAsyncStateTransitions</code> (autoplay allowed)</caption>
+        <thead><tr><th scope="col">Read point</th><th scope="col">Chrome default</th><th scope="col">Chrome with the flag</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Line after <code>new AudioContext()</code></th><td><code>"running"</code></td><td><code>"suspended"</code></td></tr>
+          <tr><th scope="row">In the first <code>statechange</code> handler</th><td><code>"running"</code> (unless a later call already changed it)</td><td><code>"running"</code></td></tr>
+          <tr><th scope="row">Line after <code>suspend()</code> on a running context</th><td><code>"suspended"</code></td><td><code>"running"</code></td></tr>
+          <tr><th scope="row">After <code>await ctx.suspend()</code></th><td><code>"suspended"</code></td><td><code>"suspended"</code></td></tr>
+          <tr><th scope="row">Line after <code>resume()</code> on a suspended context</th><td><code>"suspended"</code></td><td><code>"suspended"</code></td></tr>
+          <tr><th scope="row">After <code>await ctx.resume()</code></th><td><code>"running"</code></td><td><code>"running"</code></td></tr>
+          <tr><th scope="row">Line after <code>close()</code></th><td><code>"closed"</code></td><td><code>"closed"</code> (not changed by this flag)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>For the constructor and <code>suspend()</code> rows, the flag column is what the spec describes and what ChromeStatus reports for Firefox and Safari. The <code>close()</code> row is Chrome only: the spec&rsquo;s <code>close()</code> steps also set <code>state</code> to <code>"closed"</code> in a queued task, but this feature leaves Chrome&rsquo;s <code>close()</code> as it is, and this page has not measured other engines.</p>
+    <p>Blink records how often pages read <code>state</code> during these pending windows, with the use counters <code>AudioContextAsyncTransitionToRunningStateRead</code> and <code>AudioContextAsyncTransitionToSuspendedStateRead</code>. The denominator is <code>AudioContextAsyncStateTransitions</code>, counted for every context that starts.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/webaudio/audio_context.cc" target="_blank" rel="noopener">Blink <code>AudioContext::state()</code> use counters</a>; measured in headless Chrome for Testing 158.0.8127.88 on 2026-12-13; <a href="https://webaudio.github.io/web-audio-api/#AudioContext-constructors" target="_blank" rel="noopener">Web Audio API &sect;1.2.1</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/transition-ledger/" title="Live example &mdash; AudioContext transition ledger: promise, attribute or event first" loading="lazy" width="100%" height="620" style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live example from the Chrome Platform Showcase (route returned 200 on 2026-12-13). Each run constructs a context, then suspends, resumes and closes it, and logs the state read after each call, when each promise settles, and each <code>statechange</code>. Run it with and without the flag to compare. Other demos for this feature: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/start/" target="_blank" rel="noopener">start</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/unlock-button/" target="_blank" rel="noopener">unlock button</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/rapid-toggle/" target="_blank" rel="noopener">rapid toggle</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/offscreen-autosuspend/" target="_blank" rel="noopener">offscreen auto-suspend</a>.<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/transition-ledger/" target="_blank" rel="noopener">chrome-platform-showcase</a></span></figcaption>
+    </figure>
+
+    <h3 id="example-unlock">Sound toggle that works in every engine</h3>
+    <p>This version reads <code>state</code> only after a promise settles or inside <code>statechange</code>, so it behaves the same with and without the flag, and in Firefox and Safari.</p>
+    <pre tabindex="0"><code data-doc-test="js">const ctx = new AudioContext();
+const button = document.querySelector('#sound');
+
+// Keep the label in sync from the event, never from the line after a call.
+function render() {
+  button.textContent = ctx.state === 'running' ? 'Pause sound' : 'Play sound';
+  button.setAttribute('aria-pressed', String(ctx.state === 'running'));
+}
+ctx.addEventListener('statechange', render);
+render();
+
+button.addEventListener('click', async () => {
+  try {
+    if (ctx.state === 'running') {
+      await ctx.suspend();
+    } else {
+      await ctx.resume();
+    }
+  } catch (err) {
+    // InvalidStateError: the context was closed, or close() won a race.
+    console.warn('State change failed:', err.name);
+  }
+  render();
+});</code></pre>
+    <span class="citation">Pattern follows ChromeStatus&rsquo;s recommendation to use the <code>statechange</code> event and the promises (<a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">ergonomics_risks, 5121097476472832</a>); <a href="https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-onstatechange" target="_blank" rel="noopener">Web Audio API <code>onstatechange</code></a>.</span>
+
+    <h3 id="example-migrate">The pattern that breaks, and the fix</h3>
+    <pre tabindex="0"><code data-doc-test="js">// Breaks with the flag (and in Firefox/Safari): reads the state too early.
+function startAudioFragile() {
+  const ctx = new AudioContext();
+  if (ctx.state === 'suspended') {
+    showTapToEnableBanner(); // now shown even when autoplay is allowed
+  }
+  return ctx;
+}
+
+// Works everywhere: wait for the transition before deciding.
+function startAudio() {
+  const ctx = new AudioContext();
+  const timer = setTimeout(() => {
+    if (ctx.state === 'suspended') showTapToEnableBanner();
+  }, 500);
+  ctx.addEventListener('statechange', () => {
+    if (ctx.state === 'running') {
+      clearTimeout(timer);
+      hideTapToEnableBanner();
+    }
+  });
+  return ctx;
+}
+
+function showTapToEnableBanner() { document.querySelector('#unlock').hidden = false; }
+function hideTapToEnableBanner() { document.querySelector('#unlock').hidden = true; }</code></pre>
+    <p>The 500 ms grace period is a heuristic, not a spec value. If the context is not allowed to start, no <code>statechange</code> arrives until a user gesture calls <code>resume()</code>. Call <code>resume()</code> from the banner&rsquo;s click handler.</p>
+    <span class="citation">Source: <a href="https://webaudio.github.io/web-audio-api/#allowed-to-start" target="_blank" rel="noopener">Web Audio API allowed to start</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/unlock-button/" target="_blank" rel="noopener">showcase unlock-button demo</a>.</span>
+
+    <h3 id="example-detect">Detecting which timing the browser uses</h3>
+    <pre tabindex="0"><code data-doc-test="js">// Only meaningful when the context is allowed to start (e.g. inside a click handler).
+function detectStateTiming() {
+  const ctx = new AudioContext();
+  const timing = ctx.state === 'suspended' ? 'async (spec)' : 'sync (legacy Chrome)';
+  ctx.close();
+  return timing;
+}</code></pre>
+    <p>Use this for diagnostics only. If the context is not allowed to start, it reads <code>"suspended"</code> in every browser and the result says nothing about timing.</p>
+    <span class="citation">Source: <a href="https://wpt.fyi/results/webaudio/the-audio-api/the-audiocontext-interface/constructor-allowed-to-start.html" target="_blank" rel="noopener">WPT constructor-allowed-to-start.html</a> (asserts <code>"suspended"</code> right after the constructor in a blessed context).</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+      <table class="doc-table compat-table">
+        <caption id="compat-caption">Per-version support from BCD 8.1.13 (checked 2026-12-13), with mirror entries resolved, plus an interim row for the async timing, which BCD does not track.</caption>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Firefox Android</th><th scope="col">Safari</th><th scope="col">Safari iOS</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/AudioContext.json" target="_blank" rel="noopener"><code>AudioContext()</code> constructor</a></th><td>35</td><td>35</td><td>12</td><td>25</td><td>25</td><td>14.1</td><td>14.1</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/AudioContext.json" target="_blank" rel="noopener"><code>AudioContext.suspend()</code></a></th><td>41</td><td>41</td><td>14</td><td>40</td><td>40</td><td>9</td><td>9</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/AudioContext.json" target="_blank" rel="noopener"><code>AudioContext.resume()</code></a></th><td>41</td><td>41</td><td>14</td><td>40</td><td>40</td><td>9</td><td>9</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/BaseAudioContext.json" target="_blank" rel="noopener"><code>BaseAudioContext.state</code></a></th><td>41</td><td>41</td><td>14</td><td>40</td><td>40</td><td>9</td><td>9</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/BaseAudioContext.json" target="_blank" rel="noopener"><code>statechange</code> event</a></th><td>41</td><td>41</td><td>14</td><td>40</td><td>40</td><td>9</td><td>9</td></tr>
+          <tr><th scope="row">Async state transitions after construction and <code>suspend()</code> (no BCD entry; interim)</th><td>159 behind flag</td><td>159 behind flag</td><td>Unknown (Chromium-based; no data)</td><td>Yes (passes WPT)</td><td>Unknown</td><td>Yes (passes WPT)</td><td>Unknown</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>BCD has no key for the timing of state changes. The last row is interim data from the <a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">ChromeStatus API record</a>: a desktop and Android developer trial from Chrome 159, no ship milestone, and notes that Firefox and Safari pass the WPT tests. ChromeStatus gives no versions for Firefox or Safari and says nothing about their Android or iOS builds, so those cells are Unknown. For the BCD rows, the <code>AudioContext()</code> row shows unprefixed support; BCD also lists <code>webkitAudioContext</code> in Chrome 14&ndash;56 and Safari 6&ndash;14.0.</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/api/AudioContext.json" target="_blank" rel="noopener">BCD api/AudioContext.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/BaseAudioContext.json" target="_blank" rel="noopener">BCD api/BaseAudioContext.json</a>; <a href="https://chromestatus.com/feature/5121097476472832" target="_blank" rel="noopener">chromestatus.com/feature/5121097476472832</a>; <a href="https://webstatus.dev/features/web-audio" target="_blank" rel="noopener">webstatus.dev web-audio</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p>ChromeStatus lists the security risks as &ldquo;None&rdquo;. The change exposes no new data and adds no capability; it only delays when an existing attribute changes. Autoplay rules are unchanged: whether a context may start still depends on the user agent&rsquo;s policy, for example sticky activation. The state of a context can be inspected in the DevTools WebAudio panel as before.</p>
+    <span class="citation">Source: <a href="https://chromestatus.com/api/v0/features/5121097476472832" target="_blank" rel="noopener">ChromeStatus security_risks and debuggability (5121097476472832)</a>; <a href="https://webaudio.github.io/web-audio-api/#allowed-to-start" target="_blank" rel="noopener">Web Audio API allowed to start</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="spec-caption">
+      <table class="doc-table">
+        <caption id="spec-caption">Specifications for AudioContext state transitions</caption>
+        <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://webaudio.github.io/web-audio-api/" target="_blank" rel="noopener">Web Audio API 1.1</a></td><td><a href="https://webaudio.github.io/web-audio-api/#AudioContext-constructors" target="_blank" rel="noopener">&sect;1.2.1 <code>AudioContext</code> constructors</a></td></tr>
+          <tr><td><a href="https://webaudio.github.io/web-audio-api/" target="_blank" rel="noopener">Web Audio API 1.1</a></td><td><a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-suspend" target="_blank" rel="noopener"><code>AudioContext.suspend()</code></a>, <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-resume" target="_blank" rel="noopener"><code>resume()</code></a>, <a href="https://webaudio.github.io/web-audio-api/#dom-audiocontext-close" target="_blank" rel="noopener"><code>close()</code></a></td></tr>
+          <tr><td><a href="https://webaudio.github.io/web-audio-api/" target="_blank" rel="noopener">Web Audio API 1.1</a></td><td><a href="https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-state" target="_blank" rel="noopener"><code>BaseAudioContext.state</code></a>, <a href="https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-onstatechange" target="_blank" rel="noopener"><code>onstatechange</code></a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v159/audiocontext-async-state-transitions/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; AudioContext async state transitions (5 interactive demos)</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/state" target="_blank" rel="noopener">MDN &mdash; <code>BaseAudioContext.state</code></a> (does not describe this timing)</li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/suspend" target="_blank" rel="noopener">MDN &mdash; <code>AudioContext.suspend()</code></a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/statechange_event" target="_blank" rel="noopener">MDN &mdash; <code>statechange</code> event</a></li>
+      <li><a href="https://blogs.igalia.com/blee/codecamp/audio_context_state_transition_test" target="_blank" rel="noopener">Igalia AudioContext state-transition test page</a></li>
+      <li><a href="https://issues.chromium.org/issues/40140417" target="_blank" rel="noopener">Chromium issue 40140417</a></li>
+      <li><a href="https://chromestatus.com/feature/5121097476472832" target="_blank" rel="noopener">ChromeStatus &mdash; AudioContext async state transitions (5121097476472832)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
