@@ -128,7 +128,7 @@ path<span class="hl-ty">.ring</span> { <span class="hl-attr">d</span>: path(<spa
     <h3 id="css-outputs">Outputs</h3>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="rule-caption">
       <table class="doc-table rule-table">
-        <caption id="rule-caption">Computed flag for an arc flag interpolated between keyframes, at eased progress <var>p</var></caption>
+        <caption id="rule-caption">Computed <code>large-arc-flag</code> or <code>sweep-flag</code> interpolated between keyframes, at eased progress <var>p</var></caption>
         <thead><tr><th scope="col">From &rarr; to</th><th scope="col">Interpolated <code>v</code></th><th scope="col">Old Chromium (<code>v &ge; 0.5</code>)</th><th scope="col">New Chromium (<code>v &gt; 0</code>), SVG 2</th></tr></thead>
         <tbody>
           <tr><th scope="row"><code>0 &rarr; 1</code></th><td><var>p</var></td><td><code>1</code> from <var>p</var> = 0.5</td><td><code>1</code> for every <var>p</var> &gt; 0; <code>0</code> only at <var>p</var> = 0</td></tr>
@@ -142,7 +142,7 @@ path<span class="hl-ty">.ring</span> { <span class="hl-attr">d</span>: path(<spa
     <ul>
       <li><strong>No exceptions.</strong> The change never throws. Invalid path strings are handled by the existing path data error handling and are unaffected.</li>
       <li><strong>Different structures interpolate discretely.</strong> If the two paths differ in command count, type or order (for example an <code>A</code> against an <code>L</code>), the whole value flips at 50% under the discrete animation type, in every engine. The threshold change does not apply. Verified in Chrome 158: <code>A</code> &rarr; <code>L</code> read the arc at 40% and the line at 60%.</li>
-      <li><strong>Easing outside 0&ndash;1.</strong> A back-style <code>cubic-bezier()</code> can make <var>p</var> negative or greater than 1, so <code>v</code> can be negative. SVG 2 says &ldquo;any non-zero value&rdquo; is true, which read literally includes negatives, but Chromium tests <code>v &gt; 0</code>, so a negative <code>v</code> gives <code>0</code>. Chromium&rsquo;s own test agrees: at progress &minus;0.4 a <code>0 &rarr; 1</code> sweep flag reads <code>0</code>, and at 1.4 a <code>1 &rarr; 0</code> large-arc flag reads <code>0</code>. Other engines&rsquo; handling of negative values is not covered by the WPT tests cited here, so treat it as unknown.</li>
+      <li><strong>Easing outside 0&ndash;1.</strong> A back-style <code>cubic-bezier()</code> can make <var>p</var> negative or greater than 1, so <code>v</code> can be negative. SVG 2 says &ldquo;any non-zero value&rdquo; is true, which read literally includes negatives, but Chromium tests <code>v &gt; 0</code>, so a negative <code>v</code> gives <code>0</code>. Chromium&rsquo;s own test agrees: at progress &minus;0.4 a <code>0 &rarr; 1</code> <code>sweep-flag</code> reads <code>0</code>, and at 1.4 a <code>1 &rarr; 0</code> <code>large-arc-flag</code> reads <code>0</code>. Other engines&rsquo; handling of negative values is not covered by the WPT tests cited here, so treat it as unknown.</li>
       <li><strong>Arcs with a zero radius</strong> are still drawn as straight lines, per the out-of-range arc parameter rules, whatever their flags.</li>
     </ul>
     <h3 id="css-context">Context</h3>
@@ -158,12 +158,12 @@ path<span class="hl-ty">.ring</span> { <span class="hl-attr">d</span>: path(<spa
     <p>An <code>&lt;animate attributeName="d"&gt;</code> (or <code>&lt;animate&gt;</code> using <code>values</code>) whose path values have the same structure, sampled at simple-duration progress <var>p</var>. Chromium blends SMIL path data in <code>SVGPathBlender</code>, which is separate from the CSS code path.</p>
     <h3 id="smil-outputs">Outputs</h3>
     <ul>
-      <li><strong>Non-additive animation (the common case):</strong> the old code picked the <em>from</em> segment&rsquo;s flags in the first half of the animation and the <em>to</em> segment&rsquo;s in the second. The new code computes <code>Blend(from, to, p) &gt; 0</code> for each flag, the same table as <a href="#rule-caption">CSS</a>.</li>
+      <li><strong>Non-additive animation (the common case):</strong> the old <code>SVGPathBlender</code> code picked the <em>from</em> segment&rsquo;s flags in the first half of the animation and the <em>to</em> segment&rsquo;s in the second. The new code computes <code>Blend(from, to, p) &gt; 0</code> for each flag, the same table as <a href="#rule-caption">CSS</a>.</li>
       <li><strong>Additive or cumulative contributions</strong> (where Chromium adds path data together): the flags are combined with logical OR (<code>from || to</code>). This branch is unchanged.</li>
     </ul>
     <p>The animated value is what is rendered and what <code>getComputedStyle(path).d</code> returns, because <code>d</code> is a presentation attribute. In Chrome 158 (old rule), a <code>0 0 &rarr; 1 1</code> animation paused at 10% still reported <code>0 0</code>. With the flag on it reports <code>1 1</code>.</p>
     <h3 id="smil-errors">Errors and edge cases</h3>
-    <p>SMIL never throws for this. A value list whose structures differ falls back to discrete animation, as in CSS. <code>calcMode="discrete"</code> keeps its own step timing, because no interpolation happens.</p>
+    <p>SMIL never throws for this. An <code>&lt;animate attributeName="d"&gt;</code> value list whose structures differ falls back to discrete animation, as in CSS. <code>calcMode="discrete"</code> keeps its own step timing, because no interpolation happens.</p>
     <h3 id="smil-context">Context</h3>
     <p>Applies to SMIL in inline SVG, standalone SVG documents and SVG images. SMIL is controlled by <code>SVGSVGElement.pauseAnimations()</code> and <code>setCurrentTime()</code>, which only move <var>p</var>.</p>
     <h3 id="smil-lifecycle">Lifecycle and timing</h3>
@@ -176,9 +176,9 @@ path<span class="hl-ty">.ring</span> { <span class="hl-attr">d</span>: path(<spa
     <h3 id="flag-inputs">Inputs</h3>
     <p>The Blink runtime feature <code>SvgPathArcFlagZeroThreshold</code>. Both changed code paths check <code>RuntimeEnabledFeatures::SvgPathArcFlagZeroThresholdEnabled()</code> and fall back to the old <code>&gt;= 0.5</code> / first-half logic when it is off. Turn it on with <code>--enable-blink-features=SvgPathArcFlagZeroThreshold</code> or <code>chrome://flags/#enable-experimental-web-platform-features</code>. Builds without the flag ignore an unknown <code>--enable-blink-features</code> name silently: Chrome 158 kept the old rule with the switch present.</p>
     <h3 id="flag-outputs">Outputs</h3>
-    <p>With the flag on, both the CSS/Web Animations and SMIL paths use <code>&gt; 0</code>. Nothing new is exposed to script. Detect the behaviour by sampling an animation (see <a href="#example-detect">the detection example</a>).</p>
+    <p>With <code>SvgPathArcFlagZeroThreshold</code> on, both the CSS/Web Animations and SMIL paths use <code>&gt; 0</code>. Nothing new is exposed to script. Detect the behaviour by sampling an animation (see <a href="#example-detect">the detection example</a>).</p>
     <h3 id="flag-errors">Errors and compatibility risk</h3>
-    <p>No exceptions. The risk is visual: content tuned to Chromium&rsquo;s midpoint flip, for example a gauge or ring animation that relied on the arc staying small until halfway, will now take the large or reversed arc for almost the whole animation. Fix it by <a href="#example-pin">pinning the flip with adjacent keyframes</a>, which produces the same result under either rule and in Firefox.</p>
+    <p>Enabling <code>SvgPathArcFlagZeroThreshold</code> raises no exceptions. The risk is visual: content tuned to Chromium&rsquo;s midpoint flip, for example a gauge or ring animation that relied on the arc staying small until halfway, will now take the large or reversed arc for almost the whole animation. Fix it by <a href="#example-pin">pinning the flip with adjacent keyframes</a>, which produces the same result under either rule and in Firefox.</p>
     <h3 id="flag-context">Context</h3>
     <p>The feature applies on all Blink platforms listed by ChromeStatus (desktop, Android, Android WebView). It has no origin trial or enterprise policy. ChromeStatus lists no intent thread for it.</p>
     <h3 id="flag-lifecycle">Lifecycle</h3>
@@ -224,7 +224,7 @@ path<span class="hl-ty">.ring</span> { <span class="hl-attr">d</span>: path(<spa
 <span class="hl-kw">@media</span> (prefers-reduced-motion: no-preference) {
   path.ring { <span class="hl-attr">animation</span>: ring-flip <span class="hl-num">2s</span> linear both; }
 }</code></pre>
-    <p>Verified in Chrome 158 (old rule) with the equivalent <code>Element.animate()</code> keyframes: the flag read <code>0</code> at 49.94% and <code>1</code> at 49.96%. Under <code>&gt; 0</code> the flip moves to just after 49.9%, so the two rules differ by less than 0.1% of the duration.</p>
+    <p>Verified in Chrome 158 (old rule) with the equivalent <code>Element.animate()</code> keyframes: the flag read <code>0</code> at 49.94% and <code>1</code> at 49.96%. Under <code>&gt; 0</code> the flip moves to just after 49.9%, so the two rules differ by less than 0.1% of the duration whether or not <code>SvgPathArcFlagZeroThreshold</code> is enabled.</p>
 
     <h3 id="example-detect">Detect which rule the browser uses</h3>
     <pre><code data-doc-test="js"><span class="hl-kw">function</span> arcFlagsUseZeroThreshold() {
