@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trusted Types support in CSP Embedded Enforcement — Chrome 162 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 44rem; }
+    .compat-table th, .compat-table td, .compat-table code { overflow-wrap: normal; }
+    .scroll-table { min-width: 34rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v162/">&larr; Chrome 162 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v162 &middot; security &middot; origin trial</p>
+    <h1>Trusted Types support in CSP Embedded Enforcement</h1>
+
+    <p class="lede">CSP Embedded Enforcement lets a page write <code>&lt;iframe csp="&hellip;"&gt;</code> and refuse to load the frame unless its response enforces at least that Content Security Policy. Until now Chrome&rsquo;s check ignored the two Trusted Types directives, so an embedder could not require Trusted Types from an embedded app. This feature adds <code>require-trusted-types-for</code> and <code>trusted-types</code> to the check. The browser process blocks a frame whose response does not enforce them, unless the frame accepts the policy with <code>Allow-CSP-From</code>, and nested frames inherit the requirement.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability &mdash; Chrome-only extension of a Chrome-only mechanism; origin trial listed for Chrome 162&ndash;167</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; 162&ndash;167 origin trial (listed)</li>
+        <li class="limited">Edge &middot; No separate record</li>
+        <li class="limited">Firefox &middot; No (no CSP Embedded Enforcement)</li>
+        <li class="limited">Safari &middot; No (no CSP Embedded Enforcement)</li>
+      </ul>
+      <p>The underlying <code>&lt;iframe csp&gt;</code> attribute (<code>api.HTMLIFrameElement.csp</code>, <code>html.elements.iframe.csp</code>) is part of the <a href="https://webstatus.dev/features/csp" target="_blank" rel="noopener"><code>csp</code> web-feature</a>, but <a href="https://github.com/web-platform-dx/web-features/blob/main/features/csp.yml.dist" target="_blank" rel="noopener">web-features</a> marks those keys <code>baseline: false</code> (Chrome 61, Edge 79 only). Trusted Types itself is <strong>Baseline Newly available</strong> since 2026-02-24 per <a href="https://api.webstatus.dev/v1/features?q=trusted-types" target="_blank" rel="noopener">webstatus.dev</a>, so the widget side of this contract works in every engine; only the embedder&rsquo;s enforcement is Chrome-only.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Origin trial listed for Chrome 162&ndash;167; the specification change is an open pull request.</strong>
+    <p>The <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus record</a> lists an origin trial on desktop, Android and WebView from Chrome 162 through 167, enrolled by the <strong>embedding</strong> document&rsquo;s HTTP <code>Origin-Trial</code> response header. On Chromium <code>main</code> (checked 2026-12-13), the check is gated only by the disabled-by-default feature <code>kCSPEmbeddedEnforcementTrustedTypes</code> in Chromium&rsquo;s <a href="https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/features.cc" target="_blank" rel="noopener">network features.cc</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc" target="_blank" rel="noopener">navigation_request.cc</a> does not read a trial token yet. Check that the trial is open on the <a href="https://developer.chrome.com/origintrials/" target="_blank" rel="noopener">Chrome origin trials</a> console before you rely on it.</p>
+    <p>To test locally, launch Chrome with <code>--enable-features=CSPEmbeddedEnforcementTrustedTypes</code>. This is a Chromium feature, not a Blink runtime feature, so <code>--enable-blink-features</code> does not reach it, and there is no <code>chrome://flags</code> entry. The rules on this page come from <a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">w3c/webappsec-cspee PR #36</a>, which is not merged; the exact-match rule for <code>trusted-types</code> may be relaxed before shipping.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it exists</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+      <li><a href="#see-also">See also</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap">
+    <table class="doc-table">
+      <tr><th scope="row">Status in Chrome 162</th><td>Origin trial per the <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a>; trial stage Chrome 162&ndash;167 (desktop, Android, WebView) in the <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus API record</a>. Chrome 162 is the dev channel on 2026-12-13.</td></tr>
+      <tr><th scope="row">Local switch</th><td><code>--enable-features=CSPEmbeddedEnforcementTrustedTypes</code> (<code>BASE_FEATURE(kCSPEmbeddedEnforcementTrustedTypes, base::FEATURE_DISABLED_BY_DEFAULT)</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/features.cc" target="_blank" rel="noopener">network features.cc</a>). ChromeStatus names the Finch kill switch <code>CSPEmbeddedEnforcementTrustedTypesOriginTrial</code>.</td></tr>
+      <tr><th scope="row">Surface</th><td>No new API. Changes what <code>&lt;iframe csp&gt;</code> / <code>HTMLIFrameElement.csp</code>, the <code>Sec-Required-CSP</code> request header and the <code>Allow-CSP-From</code> response header mean when the required policy contains <code>require-trusted-types-for</code> or <code>trusted-types</code>.</td></tr>
+      <tr><th scope="row">Specification</th><td><a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">w3c/webappsec-cspee PR #36 &ldquo;Add Trusted Types support to CSP Embedded Enforcement&rdquo;</a> (open) against <a href="https://w3c.github.io/webappsec-cspee/" target="_blank" rel="noopener">CSP: Embedded Enforcement</a>; directives from <a href="https://w3c.github.io/trusted-types/dist/spec/" target="_blank" rel="noopener">Trusted Types</a></td></tr>
+      <tr><th scope="row">Problem statement</th><td><a href="https://github.com/w3c/webappsec-csp/issues/628" target="_blank" rel="noopener">w3c/webappsec-csp issue #628</a> (also the trial feedback channel). No separate explainer is planned, per ChromeStatus.</td></tr>
+      <tr><th scope="row">Intent thread</th><td><a href="https://groups.google.com/a/chromium.org/d/msgid/blink-dev/6aa02c31.e2ff090c.21b637.002e.GAE%40google.com" target="_blank" rel="noopener">blink-dev Intent to Prototype</a>. ChromeStatus lists no intent URL on the origin trial stage (checked 2026-12-13).</td></tr>
+      <tr><th scope="row">Tracking bug</th><td><a href="https://issues.chromium.org/issues/40912894" target="_blank" rel="noopener">issues.chromium.org/40912894</a></td></tr>
+      <tr><th scope="row">Web platform tests</th><td><a href="https://wpt.fyi/results/content-security-policy/embedded-enforcement/subsumption_algorithm-trusted_types.tentative.html" target="_blank" rel="noopener">content-security-policy/embedded-enforcement/subsumption_algorithm-trusted_types.tentative.html</a></td></tr>
+      <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5199775795380224" target="_blank" rel="noopener">5199775795380224 &mdash; Trusted Types support in CSP Embedded Enforcement</a></td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="why">why it exists</h2>
+    <p>Sites that enforce Trusted Types to stop DOM XSS often embed third-party or separately deployed apps in iframes. CSP Embedded Enforcement already lets such a site demand a baseline policy from the frame, but Chrome&rsquo;s subsumption check only compared source-list directives such as <code>script-src</code>. With <code>&lt;iframe csp="require-trusted-types-for 'script'; trusted-types app-policy"&gt;</code>, Chrome ignored both directives and loaded the frame even when its response sent no Trusted Types policy. This feature closes that gap so the embedder can verify, before the frame commits, that the embedded document will enforce Trusted Types.</p>
+    <span class="citation">Source: <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus summary and motivation (5199775795380224)</a>; <a href="https://github.com/w3c/webappsec-csp/issues/628" target="_blank" rel="noopener">w3c/webappsec-csp issue #628</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>The embedder states the requirement in the existing <code>csp</code> attribute. Either Trusted Types directive can appear alone, together, or next to source-list directives:</p>
+    <pre><code data-doc-test="html"><span class="hl-pun">&lt;</span><span class="hl-ty">iframe</span> <span class="hl-attr">src</span><span class="hl-pun">=</span><span class="hl-str">"https://widget.example/app"</span>
+        <span class="hl-attr">csp</span><span class="hl-pun">=</span><span class="hl-str">"require-trusted-types-for 'script'; trusted-types app-policy"</span><span class="hl-pun">&gt;</span><span class="hl-pun">&lt;/</span><span class="hl-ty">iframe</span><span class="hl-pun">&gt;</span></code></pre>
+    <pre><code data-doc-test="idl"><span class="hl-kw">partial</span> <span class="hl-kw">interface</span> <span class="hl-ty">HTMLIFrameElement</span> {
+  <span class="hl-pun">[</span><span class="hl-attr">CEReactions</span><span class="hl-pun">]</span> <span class="hl-kw">attribute</span> <span class="hl-ty">DOMString</span> csp;
+};</code></pre>
+    <p>Directive grammar is unchanged from <a href="https://w3c.github.io/trusted-types/dist/spec/#require-trusted-types-for-csp-directive" target="_blank" rel="noopener">Trusted Types</a>: <code>require-trusted-types-for 'script'</code>, and <code>trusted-types</code> followed by policy names, <code>*</code>, <code>'none'</code> and <code>'allow-duplicates'</code>. Response side, the frame&rsquo;s server satisfies the requirement with an enforcing <code>Content-Security-Policy</code> header, or accepts it wholesale with <code>Allow-CSP-From</code>:</p>
+    <pre><code data-doc-test="http"><span class="hl-kw">GET</span> <span class="hl-str">/app</span> <span class="hl-kw">HTTP/1.1</span>
+<span class="hl-ty">Host</span><span class="hl-pun">:</span> widget.example
+<span class="hl-ty">Sec-Required-CSP</span><span class="hl-pun">:</span> require-trusted-types-for <span class="hl-str">'script'</span>; trusted-types app-policy
+
+<span class="hl-kw">HTTP/1.1</span> <span class="hl-num">200</span> <span class="hl-ty">OK</span>
+<span class="hl-ty">Content-Type</span><span class="hl-pun">:</span> text/html
+<span class="hl-ty">Content-Security-Policy</span><span class="hl-pun">:</span> require-trusted-types-for <span class="hl-str">'script'</span>; trusted-types app-policy</code></pre>
+    <pre><code data-doc-test="skip">Allow-CSP-From = origin-or-null / wildcard</code></pre>
+    <!-- data-doc-test="skip": ABNF from CSP: Embedded Enforcement §2.3, not runnable code. -->
+    <p>The contract has five parts: the <a href="#csp-attribute">required policy in the <code>csp</code> attribute</a>, the <a href="#require-trusted-types-for-check"><code>require-trusted-types-for</code> check</a>, the <a href="#trusted-types-check"><code>trusted-types</code> exact-match check</a>, the <a href="#allow-csp-from"><code>Allow-CSP-From</code> opt-in</a>, and <a href="#nested-frames">inheritance by nested frames</a>.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/webappsec-cspee/#csp-attribute" target="_blank" rel="noopener">CSP: Embedded Enforcement &sect;2.1 csp attribute</a>; <a href="https://w3c.github.io/webappsec-cspee/#allow-csp-from-header" target="_blank" rel="noopener">&sect;2.3 Allow-CSP-From</a>; <a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">PR #36 Trusted Types examples</a>; <a href="https://w3c.github.io/trusted-types/dist/spec/#trusted-types-csp-directive" target="_blank" rel="noopener">Trusted Types <code>trusted-types</code> directive</a>.</span>
+
+    <h3 id="csp-attribute">Required policy: <code>&lt;iframe csp&gt;</code> with Trusted Types directives</h3>
+    <p><strong>Inputs.</strong> The attribute value is one serialized policy. Chrome discards it, with the console error &ldquo;The frame &lsquo;csp&rsquo; attribute (&hellip;) is invalid and will be discarded&rdquo;, if it contains <code>report-to</code> or <code>report-uri</code>, or if it is not subsumed by the required policy the parent frame itself is under. The attribute is read when the navigation starts.</p>
+    <p><strong>Outputs.</strong> For a valid value, Chrome sends it as the <code>Sec-Required-CSP</code> request header on the frame&rsquo;s navigation, whether or not the Trusted Types check is enabled, so a server cannot use the header to detect this feature. With the feature on, a required policy that contains only Trusted Types directives is no longer treated as empty and trivially satisfied: it must be met by the response. If the attribute omits a directive, that directive imposes nothing.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc" target="_blank" rel="noopener">navigation_request.cc <code>SetupCSPEmbeddedEnforcement()</code> / <code>SetRequiredCSP()</code></a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/content_security_policy/content_security_policy.cc" target="_blank" rel="noopener">content_security_policy.cc <code>IsValidRequiredCSPAttr()</code> and <code>Subsumes()</code></a>; <a href="https://w3c.github.io/webappsec-cspee/#iframe-csp-valid-attribute-value" target="_blank" rel="noopener">CSPEE valid attribute value</a>.</span>
+
+    <h3 id="require-trusted-types-for-check"><code>require-trusted-types-for</code> check</h3>
+    <p>If the required policy has <code>require-trusted-types-for 'script'</code>, at least one <strong>enforcing</strong> policy delivered with the response must also have it. Across several response policies the required sink groups are a union: a group required by any enforcing policy stays required. Sink-group keywords match ASCII case-insensitively; <code>'script'</code> is the only recognised group and unknown tokens are ignored. A <code>Content-Security-Policy-Report-Only</code> header never satisfies the check.</p>
+    <span class="citation">Source: <a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">PR #36 &ldquo;require-trusted-types-for directive value intersection&rdquo;</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/content_security_policy/content_security_policy.cc" target="_blank" rel="noopener">content_security_policy.cc <code>CombinedRequireTrustedTypesFor()</code></a>.</span>
+
+    <h3 id="trusted-types-check"><code>trusted-types</code> exact-match check</h3>
+    <p>If the required policy has a <code>trusted-types</code> directive, Chrome combines the <code>trusted-types</code> directives of every enforcing response policy and compares the result with the requirement after normalising both:</p>
+    <ul>
+      <li><strong>Normalising</strong> turns a value into a set of allowed policy names (or <code>*</code>) plus an <em>allow duplicates</em> flag. Order and repeats do not matter, policy names are case-sensitive, <code>'none'</code> and an empty value mean &ldquo;no names&rdquo;, <code>*</code> does not imply <code>'allow-duplicates'</code>, and an empty name set forces <em>allow duplicates</em> off.</li>
+      <li><strong>Combining</strong> several enforcing policies intersects their name sets (<code>*</code> is the identity), and keeps <em>allow duplicates</em> only if every policy allows it. Policies with no <code>trusted-types</code> directive do not take part.</li>
+      <li><strong>Matching</strong> requires the combined configuration to be <em>equal</em> to the required one. A response with no enforcing <code>trusted-types</code> directive at all fails.</li>
+    </ul>
+    <p>The match is deliberately conservative: a response that is <em>stricter</em> than required, for example allowing fewer names or disallowing duplicates, is still blocked. Whether to accept stricter subsets is the open question the trial is meant to answer.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tt-cases-caption">
+    <table class="doc-table scroll-table">
+      <caption id="tt-cases-caption">Selected <code>trusted-types</code> outcomes, from PR #36 and the tentative WPT</caption>
+      <thead><tr><th scope="col">Required (<code>csp</code> attribute)</th><th scope="col">Enforced by the response</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>trusted-types foo bar</code></td><td><code>trusted-types bar foo</code></td><td>Loads (order ignored)</td></tr>
+        <tr><td><code>trusted-types foo bar</code></td><td><code>trusted-types foo</code></td><td>Blocked (stricter, not equal)</td></tr>
+        <tr><td><code>trusted-types foo</code></td><td><code>trusted-types foo bar</code></td><td>Blocked (looser)</td></tr>
+        <tr><td><code>trusted-types foo</code></td><td><code>trusted-types Foo</code></td><td>Blocked (case-sensitive)</td></tr>
+        <tr><td><code>trusted-types foo</code></td><td><code>trusted-types *</code></td><td>Blocked</td></tr>
+        <tr><td><code>trusted-types</code></td><td><code>trusted-types 'none'</code></td><td>Loads (both empty)</td></tr>
+        <tr><td><code>trusted-types foo 'allow-duplicates'</code></td><td><code>trusted-types foo</code></td><td>Blocked (duplicates flag differs)</td></tr>
+        <tr><td><code>require-trusted-types-for 'script'; trusted-types office-embed</code></td><td>Three headers: <code>trusted-types *</code>, then <code>require-trusted-types-for 'script'; trusted-types office-embed 'allow-duplicates'</code>, then <code>object-src 'none'</code></td><td>Loads (intersection is <code>office-embed</code>, no duplicates, <code>'script'</code> required)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <span class="citation">Source: <a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">PR #36 (Trusted Types enforcement configuration, normalize, intersection, subsume steps 7&ndash;8)</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/content_security_policy/content_security_policy.cc" target="_blank" rel="noopener">content_security_policy.cc <code>CombinedTrustedTypes()</code> and <code>TrustedTypesNormalizedExactMatch()</code></a>; <a href="https://github.com/web-platform-tests/wpt/blob/master/content-security-policy/embedded-enforcement/subsumption_algorithm-trusted_types.tentative.html" target="_blank" rel="noopener">WPT subsumption_algorithm-trusted_types.tentative.html</a>.</span>
+
+    <h3 id="allow-csp-from"><code>Allow-CSP-From</code> opt-in</h3>
+    <p>A frame that cannot or does not want to send matching headers can answer with <code>Allow-CSP-From: https://embedder.example</code> (the embedder&rsquo;s origin) or <code>Allow-CSP-From: *</code>. Chrome then skips the subsumption check and enforces the required policy on the frame itself, so the frame commits with <code>require-trusted-types-for 'script'</code> and the required <code>trusted-types</code> list in force. Responses with <code>about:</code>, <code>data:</code>, <code>blob:</code>, <code>file:</code> or <code>filesystem:</code> URLs are treated the same way. An unparsable header value logs &ldquo;The value of the &lsquo;Allow-CSP-From&rsquo; response header &hellip; is invalid&rdquo; and falls through to the normal check.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/webappsec-cspee/#allow-csp-from-header" target="_blank" rel="noopener">CSPEE &sect;2.3 Allow-CSP-From</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/content_security_policy/content_security_policy.cc" target="_blank" rel="noopener">content_security_policy.cc <code>AllowsBlanketEnforcementOfRequiredCSP()</code></a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc" target="_blank" rel="noopener">navigation_request.cc <code>CheckCSPEmbeddedEnforcement()</code></a>.</span>
+
+    <h3 id="nested-frames">Nested frames inherit the requirement</h3>
+    <p>The embedded document&rsquo;s own iframes are under its required policy. A nested <code>csp</code> attribute is valid only if the inherited required policy, Trusted Types directives included, subsumes it. Otherwise Chrome discards the nested attribute and uses the inherited policy, so a descendant can tighten the requirement but never loosen it. Each nested navigation then goes through the same response check.</p>
+    <span class="citation">Source: <a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">PR #36 nested iframe example</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc" target="_blank" rel="noopener">navigation_request.cc <code>SetupCSPEmbeddedEnforcement()</code></a>; <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus security_risks</a>.</span>
+
+    <h3 id="errors">Errors and blocked frames</h3>
+    <ul>
+      <li><strong>Blocked response.</strong> The navigation fails with <code>net::ERR_BLOCKED_BY_CSP</code> before the frame commits, and the frame shows an error page instead of the widget. When the requirement has <code>trusted-types</code>, the console says &ldquo;Refused to display &lsquo;&hellip;&rsquo; in a frame &hellip; For &lsquo;trusted-types&rsquo;, these checks require an exact match of normalized configurations; even a more restrictive configuration can be rejected.&rdquo; Otherwise it uses the existing CSPEE message. The embedder gets no exception and no dedicated event; it cannot read a cross-origin frame to find out why it did not get the widget.</li>
+      <li><strong>Invalid attribute.</strong> Discarded with a console error, falling back to any inherited requirement (see <a href="#csp-attribute">above</a>).</li>
+      <li><strong>Recovery.</strong> Fix the widget&rsquo;s <code>Content-Security-Policy</code> to match exactly, send <code>Allow-CSP-From</code>, or relax the embedder&rsquo;s attribute. Nothing is retried automatically; the next navigation of the frame is checked again.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc" target="_blank" rel="noopener">navigation_request.cc console messages</a>; <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus security_risks (<code>net::ERR_BLOCKED_BY_CSP</code>)</a>.</span>
+
+    <h3 id="context">Context and exposure</h3>
+    <p>Applies only to subframe navigations (iframes), never to top-level pages or same-document navigations. MHTML subframes are not checked. The check runs in the browser process (<code>NavigationRequest</code>) on the response, before commit, so it cannot be bypassed by script in the frame. During the trial, enrolment is meant to come from an <code>Origin-Trial</code> HTTP header on the embedding document (header only), but on Chromium <code>main</code> today only the command-line feature switches the check on. No permission or user activation is involved, and there is no JavaScript to feature-detect: browsers without the extension, including Firefox and Safari, which do not implement <code>&lt;iframe csp&gt;</code> at all, simply load the frame.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc" target="_blank" rel="noopener">navigation_request.cc <code>CheckCSPEmbeddedEnforcement()</code></a>; <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus experiment goals and interop_compat_risks</a>.</span>
+
+    <h3 id="lifecycle">Lifecycle and state transitions</h3>
+    <ol>
+      <li>Navigation starts: Chrome reads the <code>csp</code> attribute, validates it against the parent&rsquo;s required policy, and stores the result as the navigation&rsquo;s required CSP.</li>
+      <li>Request: <code>Sec-Required-CSP</code> carries the required policy to the server.</li>
+      <li>Response: <code>Allow-CSP-From</code> (or a local scheme) wins first; otherwise the enforcing <code>Content-Security-Policy</code> headers must subsume the requirement, now including both Trusted Types checks.</li>
+      <li>Commit or block. A committed frame records the required policy, which its own children inherit. Changing the attribute later affects only the next navigation.</li>
+    </ol>
+    <p>If the trial ends without shipping, Chrome goes back to ignoring the Trusted Types directives in the check; frames keep loading, and embedders lose only the verification.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/webappsec-cspee/#abstract-opdef-determine-the-required-csp" target="_blank" rel="noopener">CSPEE determine the required CSP</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc" target="_blank" rel="noopener">navigation_request.cc</a>; <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus experiment_risks</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <p><strong>Live demo (not embedded).</strong> The Chrome Platform Showcase has <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/trusted-types-support-in-csp-embedded-enforcement/" target="_blank" rel="noopener">three concepts for this feature</a>, but on 2026-12-13 their widget route (<code>./frame</code>, served by the showcase&rsquo;s <code>_server.ts</code>) answered 404 on the production origin. Every widget therefore shows as blocked, including the one that sends the matching policy, which would contradict this page, so gendn does not frame it. Run the examples below against your own server instead, with Chrome launched using <code>--enable-features=CSPEmbeddedEnforcementTrustedTypes</code>.</p>
+
+    <h3 id="example-embed">Embedder: require Trusted Types and a script source</h3>
+    <pre><code data-doc-test="html"><span class="hl-cm">&lt;!-- The widget loads only if its response passes the script-src check
+     AND both Trusted Types checks. --&gt;</span>
+<span class="hl-pun">&lt;</span><span class="hl-ty">iframe</span>
+  <span class="hl-attr">src</span><span class="hl-pun">=</span><span class="hl-str">"https://widget.example/comments?thread=42"</span>
+  <span class="hl-attr">title</span><span class="hl-pun">=</span><span class="hl-str">"Comments"</span>
+  <span class="hl-attr">csp</span><span class="hl-pun">=</span><span class="hl-str">"script-src https://widget.example; require-trusted-types-for 'script'; trusted-types comments"</span><span class="hl-pun">&gt;</span>
+<span class="hl-pun">&lt;/</span><span class="hl-ty">iframe</span><span class="hl-pun">&gt;</span></code></pre>
+
+    <h3 id="example-widget-server">Widget server: echo the requirement it can meet</h3>
+    <p>A Node server for the embedded app reads <code>Sec-Required-CSP</code>, checks that the request asks only for what the app can honour, and sends that policy back as its own enforcing header, so the frame loads and Trusted Types protects it in every browser.</p>
+    <pre><code data-doc-test="js"><span class="hl-cm">// widget-server.js (Node.js)</span>
+<span class="hl-kw">const</span> http = require(<span class="hl-str">"node:http"</span>);
+
+<span class="hl-cm">// The exact policy this widget is built to run under.</span>
+<span class="hl-kw">const</span> WIDGET_POLICY =
+  <span class="hl-str">"script-src https://widget.example; require-trusted-types-for 'script'; trusted-types comments"</span>;
+
+<span class="hl-kw">function</span> normalise(policy) {
+  <span class="hl-kw">return</span> policy
+    .split(<span class="hl-str">";"</span>)
+    .map((d) =&gt; d.trim().replace(<span class="hl-str">/\s+/g</span>, <span class="hl-str">" "</span>))
+    .filter(<span class="hl-ty">Boolean</span>)
+    .sort()
+    .join(<span class="hl-str">"; "</span>);
+}
+
+http.createServer((req, res) =&gt; {
+  <span class="hl-kw">const</span> required = req.headers[<span class="hl-str">"sec-required-csp"</span>];
+  <span class="hl-kw">if</span> (required &amp;&amp; normalise(required) !== normalise(WIDGET_POLICY)) {
+    <span class="hl-cm">// Refuse rather than load under a policy the widget was not tested with.</span>
+    res.writeHead(<span class="hl-num">412</span>, { <span class="hl-str">"Content-Type"</span>: <span class="hl-str">"text/plain"</span> });
+    res.end(<span class="hl-str">"Unsupported required CSP"</span>);
+    <span class="hl-kw">return</span>;
+  }
+  res.writeHead(<span class="hl-num">200</span>, {
+    <span class="hl-str">"Content-Type"</span>: <span class="hl-str">"text/html; charset=utf-8"</span>,
+    <span class="hl-cm">// Enforce the policy even when no embedder asked for it.</span>
+    <span class="hl-str">"Content-Security-Policy"</span>: WIDGET_POLICY,
+  });
+  res.end(<span class="hl-str">'&lt;!doctype html&gt;&lt;script src="https://widget.example/comments.js"&gt;&lt;/script&gt;'</span>);
+}).listen(<span class="hl-num">8080</span>);</code></pre>
+
+    <h3 id="example-in-frame">Inside the frame: create the one allowed policy</h3>
+    <pre><code data-doc-test="js"><span class="hl-cm">// comments.js, served from https://widget.example under the policy above</span>
+<span class="hl-kw">const</span> commentsPolicy = trustedTypes.createPolicy(<span class="hl-str">"comments"</span>, {
+  <span class="hl-cm">// Element.setHTML() (Sanitizer API) is not a Trusted Types sink; it sanitises on its own.</span>
+  createHTML: (input) =&gt; {
+    <span class="hl-kw">const</span> template = document.createElement(<span class="hl-str">"template"</span>);
+    template.setHTML(input);
+    <span class="hl-kw">return</span> template.innerHTML;
+  },
+});
+
+<span class="hl-kw">function</span> renderComment(container, untrustedHtml) {
+  <span class="hl-cm">// container.innerHTML = untrustedHtml;  // would throw TypeError: string to a TT sink</span>
+  container.innerHTML = commentsPolicy.createHTML(untrustedHtml);
+}</code></pre>
+    <p>A second <code>trustedTypes.createPolicy("comments", &hellip;)</code> call throws, because the required policy has no <code>'allow-duplicates'</code>, and creating a policy with any other name throws because <code>trusted-types comments</code> allows only that name.</p>
+    <span class="citation">Source: <a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">PR #36 examples</a>; <a href="https://w3c.github.io/trusted-types/dist/spec/#trusted-types-csp-directive" target="_blank" rel="noopener">Trusted Types <code>trusted-types</code> directive</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+    <table class="doc-table compat-table">
+      <caption id="compat-caption">Per-version support from BCD 8.1.13 (checked 2026-12-13). BCD has no key for the Trusted Types extension of CSP Embedded Enforcement, so its row is interim ChromeStatus data. &ldquo;No&rdquo; means BCD <code>version_added: false</code>.</caption>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">WebView Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Safari</th><th scope="col">Safari iOS</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Trusted Types directives in CSPEE subsumption &mdash; <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus, interim</a></th><td>162&ndash;167 origin trial (listed); command-line switch on <code>main</code></td><td>162&ndash;167 origin trial (listed)</td><td>162&ndash;167 origin trial (listed)</td><td>Not recorded</td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><th scope="row"><code>&lt;iframe csp&gt;</code> / <code>HTMLIFrameElement.csp</code> (experimental) &mdash; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/HTMLIFrameElement.json" target="_blank" rel="noopener">BCD</a></th><td>61</td><td>61</td><td>61</td><td>79</td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><th scope="row">CSP <code>require-trusted-types-for</code> &mdash; <a href="https://github.com/mdn/browser-compat-data/blob/main/http/headers/Content-Security-Policy.json" target="_blank" rel="noopener">BCD</a></th><td>83</td><td>83</td><td>83</td><td>83</td><td>148</td><td>26</td><td>26</td></tr>
+        <tr><th scope="row">CSP <code>trusted-types</code> &mdash; <a href="https://github.com/mdn/browser-compat-data/blob/main/http/headers/Content-Security-Policy.json" target="_blank" rel="noopener">BCD</a></th><td>83</td><td>83</td><td>83</td><td>83</td><td>148</td><td>26</td><td>26</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Standards positions: Mozilla is <a href="https://github.com/mozilla/standards-positions/issues/326" target="_blank" rel="noopener">neutral on base CSP Embedded Enforcement</a> and has no separate position on this extension. WebKit has no position on CSP Embedded Enforcement and supports Trusted Types (<a href="https://github.com/WebKit/standards-positions/issues/186" target="_blank" rel="noopener">WebKit standards-positions #186</a>). Because the widget enforces Trusted Types through its own headers, the widget-side code above works everywhere; only the embedder&rsquo;s verification is Chrome-only.</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/api/HTMLIFrameElement.json" target="_blank" rel="noopener">BCD api/HTMLIFrameElement.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/http/headers/Content-Security-Policy.json" target="_blank" rel="noopener">BCD http/headers/Content-Security-Policy.json</a> (npm <a href="https://www.npmjs.com/package/@mdn/browser-compat-data/v/8.1.13" target="_blank" rel="noopener">@mdn/browser-compat-data 8.1.13</a>); <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus API record</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p>The feature is defence in depth and fails closed. Enforcement happens in the browser process before the embedded response commits, so the embedded document cannot talk its way past it. Report-only headers never count, and inherited requirements cannot be loosened by descendant frames. It exposes no new cross-origin information: the embedder could already see whether a frame loads, and Chrome already sent <code>Sec-Required-CSP</code>, which reveals the embedder&rsquo;s required policy (now possibly including Trusted Types policy names) to the embedded server. Do not put secrets in policy names. Trusted Types protects only the document that enforces it; it does not stop a blocked or non-compliant widget from being loaded in a browser without this feature, so keep the widget&rsquo;s own <code>Content-Security-Policy</code> as the primary control.</p>
+    <span class="citation">Source: <a href="https://chromestatus.com/api/v0/features/5199775795380224" target="_blank" rel="noopener">ChromeStatus security_risks (5199775795380224)</a>; <a href="https://w3c.github.io/webappsec-cspee/#http-headerdef-sec-required-csp" target="_blank" rel="noopener">CSPEE Sec-Required-CSP</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/content_security_policy/content_security_policy.cc" target="_blank" rel="noopener">content_security_policy.cc (enforce-only intersection)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap">
+    <table class="doc-table">
+      <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+      <tr><td><a href="https://w3c.github.io/webappsec-cspee/" target="_blank" rel="noopener">CSP: Embedded Enforcement</a></td><td><a href="https://github.com/w3c/webappsec-cspee/pull/36" target="_blank" rel="noopener">PR #36: Trusted Types enforcement configuration, sink groups, subsumption (open)</a></td></tr>
+      <tr><td><a href="https://w3c.github.io/webappsec-cspee/" target="_blank" rel="noopener">CSP: Embedded Enforcement</a></td><td><a href="https://w3c.github.io/webappsec-cspee/#csp-attribute" target="_blank" rel="noopener">&sect;2.1 <code>csp</code> attribute</a>, <a href="https://w3c.github.io/webappsec-cspee/#http-headerdef-sec-required-csp" target="_blank" rel="noopener"><code>Sec-Required-CSP</code></a>, <a href="https://w3c.github.io/webappsec-cspee/#allow-csp-from-header" target="_blank" rel="noopener">&sect;2.3 <code>Allow-CSP-From</code></a></td></tr>
+      <tr><td><a href="https://w3c.github.io/trusted-types/dist/spec/" target="_blank" rel="noopener">Trusted Types</a></td><td><a href="https://w3c.github.io/trusted-types/dist/spec/#require-trusted-types-for-csp-directive" target="_blank" rel="noopener"><code>require-trusted-types-for</code></a>, <a href="https://w3c.github.io/trusted-types/dist/spec/#trusted-types-csp-directive" target="_blank" rel="noopener"><code>trusted-types</code></a></td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/trusted-types-support-in-csp-embedded-enforcement/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; Trusted Types support in CSP Embedded Enforcement (3 concepts; widget route returned 404 on 2026-12-13)</a></li>
+      <li><a href="/v157/connection-allowlists-embedded-enforcement/">gendn Chrome 157 &mdash; Connection Allowlists: Embedded Enforcement</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLIFrameElement/csp" target="_blank" rel="noopener">MDN &mdash; <code>HTMLIFrameElement.csp</code></a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API" target="_blank" rel="noopener">MDN &mdash; Trusted Types API</a></li>
+      <li><a href="https://chromestatus.com/feature/5199775795380224" target="_blank" rel="noopener">ChromeStatus &mdash; Trusted Types support in CSP Embedded Enforcement (5199775795380224)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
