@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSSOM View geometry utilities — Chrome 162 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 44rem; }
+    .compat-table th, .compat-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+    .compat-table th[scope="row"] code { overflow-wrap: anywhere; }
+    .param-table { min-width: 34rem; }
+    .example-embed { margin: 1.5rem 0; }
+    .example-embed iframe { display: block; inline-size: 100%; max-inline-size: 100%; }
+    .example-embed figcaption { font-size: 0.85rem; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v162/">&larr; Chrome 162 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v162 &middot; dom &middot; enabled by default (target milestone; still behind a flag on Chromium main)</p>
+    <h1>CSSOM View geometry utilities</h1>
+    <p class="lede">The <code>GeometryUtils</code> mixin from CSSOM View adds four synchronous methods to <code>Element</code>, <code>Text</code> and <code>Document</code>: <code>getBoxQuads()</code> returns one <code>DOMQuad</code> per box fragment with CSS transforms applied, and <code>convertQuadFromNode()</code>, <code>convertRectFromNode()</code> and <code>convertPointFromNode()</code> map geometry from one node&rsquo;s local box into another&rsquo;s. Together they replace hand-written ancestor walks and matrix composition in editors, inspectors, custom selection UI and overlays.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability &mdash; not Baseline. No browser ships these methods enabled by default today; Chrome 162 is the ChromeStatus target (checked 2026-12-13)</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; 162 target (<a href="https://chromestatus.com/feature/6015941766807552" target="_blank" rel="noopener">ChromeStatus</a>); flag-only on main</li>
+        <li class="limited">Edge &middot; Chromium-based; no separate signal</li>
+        <li class="limited">Firefox &middot; Behind preferences only (<a href="https://github.com/mdn/browser-compat-data/blob/main/api/Element.json" target="_blank" rel="noopener">BCD</a>)</li>
+        <li class="limited">Safari &middot; No signal (<a href="https://github.com/WebKit/standards-positions/issues/748" target="_blank" rel="noopener">#748</a>)</li>
+      </ul>
+      <p>The <a href="https://webstatus.dev/features/getboxquads" target="_blank" rel="noopener"><code>getboxquads</code> web-feature</a> is <strong>Limited availability</strong> on <a href="https://api.webstatus.dev/v1/features/getboxquads" target="_blank" rel="noopener">webstatus.dev</a>. ChromeStatus tags this entry with the <code>dom-geometry</code> web-feature, but that feature covers <code>DOMMatrix</code>/<code>DOMPoint</code>/<code>DOMQuad</code>/<code>DOMRect</code> themselves (Baseline Widely available), not these methods &mdash; so its Baseline status does not apply here. MDN has no page for any of the four methods (HTTP 404 on <code>/en-US/docs/Web/API/Element/getBoxQuads</code>, <code>/convertQuadFromNode</code>, <code>/convertPointFromNode</code> and <code>/en-US/docs/Web/API/GeometryUtils</code>, checked 2026-12-13), which is why gendn carries the full reference. See <a href="#browser-compatibility">Browser compatibility</a>.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Chrome 162 is a target milestone (dev channel today) &mdash; the API is still behind a flag on Chromium main.</strong>
+    <p>The <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a> files this feature under <em>Enabled by default</em>, and the <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/1gxG12E8C7w/m/hSW1cfIjBQAJ" target="_blank" rel="noopener">blink-dev Intent to Ship</a> received three LGTMs on 2026-12-09. But on 2026-12-13 the <code>GeometryUtils</code> entry in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a> on Chromium main is still <code>status: "experimental"</code>, so no build is on by default yet, and the Intent&rsquo;s own &ldquo;Estimated milestones&rdquo; field says <em>Shipping on desktop 166</em>. Treat 162 as a target that can move. To try it now, enable <code>chrome://flags/#enable-experimental-web-platform-features</code>, or launch Chrome with <code>--enable-blink-features=GeometryUtils</code>. <code>CSSPseudoElement</code> support is a separate launch behind <code>--enable-blink-features=GeometryUtilsForCSSPseudoElement</code> (also experimental).</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it exists</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#get-box-quads"><code>getBoxQuads()</code></a></li>
+      <li><a href="#convert-quad-from-node"><code>convertQuadFromNode()</code></a></li>
+      <li><a href="#convert-rect-from-node"><code>convertRectFromNode()</code></a></li>
+      <li><a href="#convert-point-from-node"><code>convertPointFromNode()</code></a></li>
+      <li><a href="#options">Options and types</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="glance-caption">
+      <table class="doc-table">
+        <caption id="glance-caption">Chrome 162 status and primary sources for CSSOM View geometry utilities</caption>
+        <tbody>
+          <tr><th scope="row">Status in Chrome 162</th><td>Listed under <em>Enabled by default</em> for desktop, Android and WebView in the <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a>; 162 is the dev channel on 2026-12-13</td></tr>
+          <tr><th scope="row">Runtime flag on main</th><td><code>GeometryUtils</code> &mdash; <code>status: "experimental"</code>; <code>GeometryUtilsForCSSPseudoElement</code> &mdash; <code>status: "experimental"</code> (<a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>)</td></tr>
+          <tr><th scope="row">Specification</th><td><a href="https://drafts.csswg.org/cssom-view/#the-geometryutils-interface" target="_blank" rel="noopener">CSSOM View Module &sect;11.1 The GeometryUtils Interface</a> (Editor&rsquo;s Draft)</td></tr>
+          <tr><th scope="row">Chromium IDL</th><td><a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.idl" target="_blank" rel="noopener">core/dom/geometry_utils.idl</a> &middot; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.cc" target="_blank" rel="noopener">geometry_utils.cc</a></td></tr>
+          <tr><th scope="row">Intents</th><td><a href="https://groups.google.com/a/chromium.org/d/msgid/blink-dev/6a4d5bd1.a289f910.4de7f.0524.GAE%40google.com" target="_blank" rel="noopener">Intent to Prototype</a> &middot; <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/1gxG12E8C7w/m/hSW1cfIjBQAJ" target="_blank" rel="noopener">Intent to Ship</a> (LGTM &times;3, 2026-12-09)</td></tr>
+          <tr><th scope="row">Explainer</th><td><a href="https://gist.github.com/jogibear9988/8420264d0911ce6c5aab0ac5cda0744e" target="_blank" rel="noopener">GeometryUtils explainer (gist)</a></td></tr>
+          <tr><th scope="row">Tracking bug</th><td><a href="https://issues.chromium.org/issues/427918516" target="_blank" rel="noopener">issues.chromium.org/427918516</a></td></tr>
+          <tr><th scope="row">Standards positions</th><td>Mozilla: <a href="https://github.com/mozilla/standards-positions/issues/1495" target="_blank" rel="noopener">#1495</a> (no signal) &middot; WebKit: <a href="https://github.com/WebKit/standards-positions/issues/748" target="_blank" rel="noopener">#748</a> (no signal) &middot; TAG: <a href="https://github.com/w3ctag/design-reviews/issues/1320" target="_blank" rel="noopener">design review #1320</a></td></tr>
+          <tr><th scope="row">Web platform tests</th><td><a href="https://wpt.fyi/results/css/cssom-view?label=master&amp;label=experimental&amp;aligned&amp;q=geometryutils" target="_blank" rel="noopener">css/cssom-view/cssom-geometryutils-*</a></td></tr>
+          <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/6015941766807552" target="_blank" rel="noopener">6015941766807552 &mdash; CSSOM View geometry utilities</a> (<a href="https://chromestatus.com/api/v0/features/6015941766807552" target="_blank" rel="noopener">API record</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="why">why it exists</h2>
+    <p><code>getBoundingClientRect()</code> and <code>getClientRects()</code> return axis-aligned rectangles. Once an element is rotated, skewed or put under perspective, those rectangles only <em>enclose</em> the box; they do not describe where its corners are. There is also no built-in way to ask &ldquo;where is this point of element A in element B&rsquo;s own coordinate space?&rdquo; Visual editors, inspectors (for example VisBug-style extensions), page builders and custom selection overlays therefore walk the ancestor chain, read layout offsets and multiply transform matrices in JavaScript. Those polyfills are costly when repeated for many elements and miss cases such as fragmentation, writing modes, shadow DOM and same-origin iframes. <code>GeometryUtils</code> lets the page ask the engine, which already does this mapping for hit testing and painting.</p>
+    <span class="citation">Source: <a href="https://chromestatus.com/feature/6015941766807552" target="_blank" rel="noopener">ChromeStatus motivation (6015941766807552)</a>; <a href="https://gist.github.com/jogibear9988/8420264d0911ce6c5aab0ac5cda0744e" target="_blank" rel="noopener">GeometryUtils explainer</a>; <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/1gxG12E8C7w/m/hSW1cfIjBQAJ" target="_blank" rel="noopener">Intent to Ship</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>Chromium&rsquo;s WebIDL on main, which matches the CSSOM View IDL except that the <code>CSSPseudoElement includes GeometryUtils</code> statement lives in a separate file behind its own flag:</p>
+    <pre><code data-doc-test="idl"><span class="hl-cm">// third_party/blink/renderer/core/dom/geometry_utils.idl</span>
+<span class="hl-kw">typedef</span> (<span class="hl-ty">Text</span> <span class="hl-kw">or</span> <span class="hl-ty">Element</span> <span class="hl-kw">or</span> <span class="hl-ty">CSSPseudoElement</span> <span class="hl-kw">or</span> <span class="hl-ty">Document</span>) <span class="hl-ty">GeometryNode</span>;
+
+<span class="hl-kw">enum</span> <span class="hl-ty">CSSBoxType</span> { <span class="hl-str">"margin"</span>, <span class="hl-str">"border"</span>, <span class="hl-str">"padding"</span>, <span class="hl-str">"content"</span> };
+
+<span class="hl-kw">dictionary</span> <span class="hl-ty">ConvertCoordinateOptions</span> {
+  <span class="hl-ty">CSSBoxType</span> fromBox = <span class="hl-str">"border"</span>;
+  <span class="hl-ty">CSSBoxType</span> toBox = <span class="hl-str">"border"</span>;
+};
+
+<span class="hl-kw">dictionary</span> <span class="hl-ty">BoxQuadOptions</span> {
+  <span class="hl-ty">CSSBoxType</span> box = <span class="hl-str">"border"</span>;
+  <span class="hl-ty">GeometryNode</span> relativeTo;
+};
+
+<span class="hl-pun">[</span><span class="hl-attr">RuntimeEnabled</span>=<span class="hl-ty">GeometryUtils</span><span class="hl-pun">]</span>
+<span class="hl-kw">interface</span> <span class="hl-kw">mixin</span> <span class="hl-ty">GeometryUtils</span> {
+    <span class="hl-pun">[</span><span class="hl-attr">RaisesException</span><span class="hl-pun">]</span> <span class="hl-ty">sequence</span>&lt;<span class="hl-ty">DOMQuad</span>&gt; getBoxQuads(<span class="hl-kw">optional</span> <span class="hl-ty">BoxQuadOptions</span> options = {});
+    <span class="hl-pun">[</span><span class="hl-attr">RaisesException</span><span class="hl-pun">]</span> <span class="hl-ty">DOMQuad</span> convertQuadFromNode(<span class="hl-ty">DOMQuadInit</span> quad, <span class="hl-ty">GeometryNode</span> from, <span class="hl-kw">optional</span> <span class="hl-ty">ConvertCoordinateOptions</span> options = {});
+    <span class="hl-pun">[</span><span class="hl-attr">RaisesException</span><span class="hl-pun">]</span> <span class="hl-ty">DOMQuad</span> convertRectFromNode(<span class="hl-ty">DOMRectReadOnly</span> rect, <span class="hl-ty">GeometryNode</span> from, <span class="hl-kw">optional</span> <span class="hl-ty">ConvertCoordinateOptions</span> options = {});
+    <span class="hl-pun">[</span><span class="hl-attr">RaisesException</span><span class="hl-pun">]</span> <span class="hl-ty">DOMPoint</span> convertPointFromNode(<span class="hl-ty">DOMPointInit</span> point, <span class="hl-ty">GeometryNode</span> from, <span class="hl-kw">optional</span> <span class="hl-ty">ConvertCoordinateOptions</span> options = {});
+};
+
+<span class="hl-ty">Text</span> <span class="hl-kw">includes</span> <span class="hl-ty">GeometryUtils</span>;
+<span class="hl-ty">Element</span> <span class="hl-kw">includes</span> <span class="hl-ty">GeometryUtils</span>;
+<span class="hl-ty">Document</span> <span class="hl-kw">includes</span> <span class="hl-ty">GeometryUtils</span>;
+
+<span class="hl-cm">// third_party/blink/renderer/core/dom/css_pseudo_element.idl</span>
+<span class="hl-pun">[</span><span class="hl-attr">RuntimeEnabled</span>=<span class="hl-ty">GeometryUtilsForCSSPseudoElement</span><span class="hl-pun">]</span>
+<span class="hl-ty">CSSPseudoElement</span> <span class="hl-kw">includes</span> <span class="hl-ty">GeometryUtils</span>;</code></pre>
+    <p>Every call has the shape <code>target.method(&hellip;, from, options)</code>: the receiver (<code>this</code>) is the node whose coordinate space the <strong>result</strong> is expressed in, and <code>from</code> is the node whose space the <strong>input</strong> is in. <code>getBoxQuads()</code> is the exception: it reads the receiver&rsquo;s own boxes and expresses them in <code>relativeTo</code>&rsquo;s space (default: the document, i.e. the layout viewport). This reference documents <a href="#get-box-quads"><code>getBoxQuads()</code></a>, <a href="#convert-quad-from-node"><code>convertQuadFromNode()</code></a>, <a href="#convert-rect-from-node"><code>convertRectFromNode()</code></a>, <a href="#convert-point-from-node"><code>convertPointFromNode()</code></a>, <a href="#box-quad-options"><code>BoxQuadOptions</code></a>, <a href="#convert-coordinate-options"><code>ConvertCoordinateOptions</code></a>, <a href="#css-box-type"><code>CSSBoxType</code></a> and <a href="#geometry-node"><code>GeometryNode</code> and the <code>includes</code> statements</a>.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.idl" target="_blank" rel="noopener">Blink geometry_utils.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/css_pseudo_element.idl" target="_blank" rel="noopener">Blink css_pseudo_element.idl</a>; <a href="https://drafts.csswg.org/cssom-view/#the-geometryutils-interface" target="_blank" rel="noopener">CSSOM View &sect;11.1 IDL</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="get-box-quads"><code>getBoxQuads(options)</code></h2>
+    <pre><code data-doc-test="skip"><span class="hl-cm">// Call forms (not runnable on their own: el, overlay and textNode are placeholders)</span>
+quads = element.getBoxQuads();
+quads = element.getBoxQuads({ box: <span class="hl-str">"content"</span> });
+quads = element.getBoxQuads({ box: <span class="hl-str">"margin"</span>, relativeTo: overlay });
+quads = textNode.getBoxQuads();
+quads = document.getBoxQuads();</code></pre>
+    <h3 id="get-box-quads-parameters">Parameters</h3>
+    <p><code>options</code> (optional <a href="#box-quad-options"><code>BoxQuadOptions</code></a>, default <code>{}</code>): <code>box</code> picks which CSS box of each fragment to describe (default <code>"border"</code>); <code>relativeTo</code> picks the node whose border box the coordinates are measured from (default: the receiver&rsquo;s document, meaning layout-viewport coordinates, the same space as <code>getBoundingClientRect()</code>).</p>
+    <h3 id="get-box-quads-return-value">Return value</h3>
+    <p>A new array of <code>DOMQuad</code> objects, one per relevant box fragment in flat tree order. Each quad&rsquo;s points are flattened to 2D (<code>z = 0</code>, <code>w = 1</code>, like <code>getClientRects()</code>), and <code>p1</code> is always the box&rsquo;s physical top-left corner after transforms, even in right-to-left writing modes; <code>p2</code>, <code>p3</code>, <code>p4</code> follow clockwise. What counts as a fragment depends on the receiver:</p>
+    <ul>
+      <li><strong>Element</strong> &mdash; one quad per box fragment (an inline element that wraps over three lines returns three quads; a block normally returns one). <code>margin</code>/<code>padding</code>/<code>content</code> give the other areas of the same fragment.</li>
+      <li><strong>Text</strong> &mdash; one quad per rectangle that <code>getClientRects()</code> returns for a <code>Range</code> selecting exactly that node (usually one per line). <code>box</code> is ignored.</li>
+      <li><strong>Document</strong> &mdash; one quad for the layout viewport (origin 0,0, viewport width and height; Chromium excludes classic scrollbars). <code>box</code> is ignored.</li>
+      <li><strong>CSSPseudoElement</strong> (separate flag) &mdash; the pseudo-element&rsquo;s own generated boxes, including out-of-flow <code>::before</code>/<code>::after</code>; an empty array if it generates none.</li>
+    </ul>
+    <p>A node that has no layout box (detached, <code>display: none</code>, or inside a <code>display: none</code> subtree) returns <code>[]</code>; it does not throw. If a transform on the path is not invertible (for example <code>scale(0)</code>), the coordinates are implementation-defined.</p>
+    <h3 id="get-box-quads-exceptions">Exceptions</h3>
+    <ul>
+      <li><code>TypeError</code> &mdash; <code>box</code> is not one of the four <code>CSSBoxType</code> strings, or <code>relativeTo</code> is not a <code>Text</code>, <code>Element</code>, <code>CSSPseudoElement</code> or <code>Document</code> (WebIDL conversion).</li>
+      <li><code>NotFoundError</code> <code>DOMException</code> (Chromium) &mdash; <code>relativeTo</code> is given but has no layout box: &ldquo;Cannot get box quads relative to a node with no associated box.&rdquo; The spec does not define this case.</li>
+      <li><code>SecurityError</code> <code>DOMException</code> &mdash; <code>relativeTo</code> is in another document and a document on the path between them is not same origin.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/cssom-view/#dom-geometryutils-getboxquads" target="_blank" rel="noopener">CSSOM View <code>getBoxQuads()</code> steps</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.cc" target="_blank" rel="noopener">Blink geometry_utils.cc</a> (<code>GetBoxQuads</code>, <code>CheckSameOriginPath</code>); behaviour re-run in headless Chrome 158.0.8127.88 with <code>--enable-blink-features=GeometryUtils</code> on 2026-12-13 (detached and <code>display: none</code> nodes returned <code>[]</code>; wrapped text returned one quad per line; invalid <code>box</code> threw <code>TypeError</code>; a <code>display: none</code> <code>relativeTo</code> threw <code>NotFoundError</code>).</span>
+  </section>
+
+  <section>
+    <h2 id="convert-quad-from-node"><code>convertQuadFromNode(quad, from, options)</code></h2>
+    <pre><code data-doc-test="skip"><span class="hl-cm">// Call form (placeholders): quad is in from's space, result is in target's space</span>
+resultQuad = target.convertQuadFromNode(quad, from);
+resultQuad = target.convertQuadFromNode(quad, from, { fromBox: <span class="hl-str">"content"</span>, toBox: <span class="hl-str">"padding"</span> });</code></pre>
+    <h3 id="convert-quad-parameters">Parameters</h3>
+    <ul>
+      <li><code>quad</code> &mdash; a <code>DOMQuadInit</code>: any object with optional <code>p1</code>&hellip;<code>p4</code> point dictionaries (<code>{ x, y, z, w }</code>, missing members default to <code>x = y = z = 0</code>, <code>w = 1</code>), or an existing <code>DOMQuad</code>. Coordinates are in <code>from</code>&rsquo;s local space, measured from the top-left of <code>from</code>&rsquo;s <code>fromBox</code>.</li>
+      <li><code>from</code> &mdash; the <a href="#geometry-node"><code>GeometryNode</code></a> the quad is expressed in.</li>
+      <li><code>options</code> (optional <a href="#convert-coordinate-options"><code>ConvertCoordinateOptions</code></a>) &mdash; <code>fromBox</code> and <code>toBox</code>, both defaulting to <code>"border"</code>.</li>
+    </ul>
+    <h3 id="convert-quad-return-value">Return value</h3>
+    <p>A new <code>DOMQuad</code> whose four points are the result of running <a href="#convert-point-from-node"><code>convertPointFromNode()</code></a> on each input point independently, so a rectangle in a rotated element comes back as the rotated quadrilateral. Points are flattened to 2D (<code>z</code> and <code>w</code> of the input are ignored).</p>
+    <h3 id="convert-quad-exceptions">Exceptions</h3>
+    <p>Same as <a href="#convert-point-from-node-exceptions"><code>convertPointFromNode()</code></a>: <code>TypeError</code> for a bad <code>from</code> or box string, <code>NotFoundError</code> (Chromium) when <code>from</code> or the receiver has no layout box, <code>SecurityError</code> across a cross-origin document boundary.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertquadfromnode" target="_blank" rel="noopener">CSSOM View <code>convertQuadFromNode()</code> steps</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.cc" target="_blank" rel="noopener">Blink geometry_utils.cc</a> (<code>ConvertQuadFromNode</code>).</span>
+  </section>
+
+  <section>
+    <h2 id="convert-rect-from-node"><code>convertRectFromNode(rect, from, options)</code></h2>
+    <pre><code data-doc-test="skip"><span class="hl-cm">// Call form (placeholders): rect must be a DOMRect / DOMRectReadOnly instance</span>
+resultQuad = target.convertRectFromNode(<span class="hl-kw">new</span> <span class="hl-ty">DOMRect</span>(x, y, width, height), <span class="hl-kw">from</span>);</code></pre>
+    <h3 id="convert-rect-parameters">Parameters</h3>
+    <ul>
+      <li><code>rect</code> &mdash; a <code>DOMRectReadOnly</code> (or <code>DOMRect</code>) <strong>instance</strong>. Unlike <code>quad</code> and <code>point</code>, this argument is an interface type, not a dictionary, so a plain <code>{ x, y, width, height }</code> object throws <code>TypeError</code>. Use <code>new DOMRect(&hellip;)</code> or <code>DOMRect.fromRect(&hellip;)</code>.</li>
+      <li><code>from</code>, <code>options</code> &mdash; as for <a href="#convert-quad-from-node"><code>convertQuadFromNode()</code></a>.</li>
+    </ul>
+    <h3 id="convert-rect-return-value">Return value</h3>
+    <p>A <code>DOMQuad</code>, not a <code>DOMRect</code>: the rectangle&rsquo;s four corners (<code>DOMQuad.fromRect(rect)</code>) converted with <a href="#convert-quad-from-node"><code>convertQuadFromNode()</code></a>. Call <code>getBounds()</code> on the result if an axis-aligned rectangle is what you need.</p>
+    <h3 id="convert-rect-exceptions">Exceptions</h3>
+    <p><code>TypeError</code> when <code>rect</code> is not a <code>DOMRectReadOnly</code> (verified in Chrome 158 with the flag), plus every exception listed for <a href="#convert-point-from-node-exceptions"><code>convertPointFromNode()</code></a>.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertrectfromnode" target="_blank" rel="noopener">CSSOM View <code>convertRectFromNode()</code> steps</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.idl" target="_blank" rel="noopener">Blink geometry_utils.idl</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="convert-point-from-node"><code>convertPointFromNode(point, from, options)</code></h2>
+    <pre><code data-doc-test="skip"><span class="hl-cm">// Call form (placeholders): point is in from's space, result is in target's space</span>
+resultPoint = target.convertPointFromNode({ x, y }, from);
+resultPoint = target.convertPointFromNode({ x: event.clientX, y: event.clientY }, document, { toBox: <span class="hl-str">"padding"</span> });</code></pre>
+    <h3 id="convert-point-parameters">Parameters</h3>
+    <ul>
+      <li><code>point</code> &mdash; a <code>DOMPointInit</code> (<code>{ x, y }</code>, or a <code>DOMPoint</code>). <code>z</code> and <code>w</code> are ignored.</li>
+      <li><code>from</code> &mdash; the <a href="#geometry-node"><code>GeometryNode</code></a> whose space <code>point</code> is in. Pass <code>document</code> to convert viewport (client) coordinates such as <code>event.clientX</code>/<code>clientY</code>.</li>
+      <li><code>options</code> (optional <a href="#convert-coordinate-options"><code>ConvertCoordinateOptions</code></a>) &mdash; <code>fromBox</code>: which box of <code>from</code> the input is measured from; <code>toBox</code>: which box of the receiver the output is measured from.</li>
+    </ul>
+    <h3 id="convert-point-algorithm">Algorithm</h3>
+    <ol>
+      <li><a href="https://drafts.csswg.org/cssom-view/#check-the-documents-for-coordinate-conversion" target="_blank" rel="noopener">Check the documents</a>: walk both nodes&rsquo; container-document chains to their nearest common document; if any document on that path is not same origin with the receiver&rsquo;s document, throw <code>SecurityError</code>.</li>
+      <li>Get the <a href="https://drafts.csswg.org/cssom-view/#get-the-complete-transform" target="_blank" rel="noopener">complete transform</a> of the receiver and of <code>from</code> to the viewport: each element contributes its current transformation matrix and a translation from its border edge to its containing block (or the initial containing block); <code>Text</code> and pseudo-elements defer to their parent.</li>
+      <li>Shift <code>point</code> from <code>from</code>&rsquo;s <code>fromBox</code> origin to its border-box origin (no-op for <code>Document</code> and <code>Text</code>).</li>
+      <li>Transform by <code>from</code>&rsquo;s complete transform, then by the inverse of the receiver&rsquo;s.</li>
+      <li>Shift from the receiver&rsquo;s border-box origin to its <code>toBox</code> origin and return a new 2D <code>DOMPoint</code> (<code>z = 0</code>, <code>w = 1</code>).</li>
+    </ol>
+    <h3 id="convert-point-return-value">Return value</h3>
+    <p>A new <code>DOMPoint</code> in the receiver&rsquo;s local space. Converting a point to another node and back returns the original point (verified: <code>a.convertPointFromNode(document.convertPointFromNode({x: 0, y: 0}, a), document)</code> gave <code>(0, 0)</code> for a rotated element in a scrolled page).</p>
+    <h3 id="convert-point-from-node-exceptions">Exceptions</h3>
+    <ul>
+      <li><code>TypeError</code> &mdash; <code>from</code> is not a <code>Text</code>, <code>Element</code>, <code>CSSPseudoElement</code> or <code>Document</code>, or <code>fromBox</code>/<code>toBox</code> is not a valid <code>CSSBoxType</code>.</li>
+      <li><code>NotFoundError</code> <code>DOMException</code> (Chromium) &mdash; the receiver or <code>from</code> has no layout box: &ldquo;Cannot convert coordinates because the source or target node has no associated box.&rdquo; A non-generated <code>CSSPseudoElement</code> as <code>from</code> falls back to its originating element&rsquo;s box. The spec does not define this case.</li>
+      <li><code>SecurityError</code> <code>DOMException</code> &mdash; &ldquo;Geometry conversion is not allowed across a cross-origin document boundary.&rdquo;</li>
+    </ul>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertpointfromnode" target="_blank" rel="noopener">CSSOM View <code>convertPointFromNode()</code> steps</a>; <a href="https://drafts.csswg.org/cssom-view/#get-the-complete-transform" target="_blank" rel="noopener">get the complete transform</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.cc" target="_blank" rel="noopener">Blink geometry_utils.cc</a> (<code>ResolveConversionLayoutObjects</code>, <code>CheckSameOriginPath</code>); headless Chrome 158.0.8127.88 with the flag, 2026-12-13 (detached <code>from</code> threw <code>NotFoundError</code>; <code>from = {}</code> threw <code>TypeError</code>).</span>
+  </section>
+
+  <section>
+    <h2 id="options">options and types</h2>
+
+    <h3 id="box-quad-options"><code>BoxQuadOptions</code> dictionary</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="bqo-caption">
+      <table class="doc-table param-table">
+        <caption id="bqo-caption">Members of <code>BoxQuadOptions</code> (argument to <code>getBoxQuads()</code>)</caption>
+        <thead><tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>box</code></th><td><code>CSSBoxType</code></td><td><code>"border"</code></td><td>Which area of each fragment the quad describes. The quad is still positioned with the fragment&rsquo;s border edge at the origin, so <code>margin</code> quads of a box relative to itself start at negative coordinates (for a 20px margin: <code>p1 = (-20, -20)</code>).</td></tr>
+          <tr><th scope="row"><code>relativeTo</code></th><td><code>GeometryNode</code></td><td>not present (the receiver&rsquo;s document)</td><td>The node whose border-box top-left is the origin of the result. Omitted: layout-viewport coordinates. Must have a layout box (else <code>NotFoundError</code> in Chromium) and be reachable through same-origin documents (else <code>SecurityError</code>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="convert-coordinate-options"><code>ConvertCoordinateOptions</code> dictionary</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cco-caption">
+      <table class="doc-table param-table">
+        <caption id="cco-caption">Members of <code>ConvertCoordinateOptions</code> (argument to the three convert methods)</caption>
+        <thead><tr><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>fromBox</code></th><td><code>CSSBoxType</code></td><td><code>"border"</code></td><td>The box of <code>from</code> whose top-left corner is the origin of the input coordinates. Ignored when <code>from</code> is a <code>Document</code> or <code>Text</code>.</td></tr>
+          <tr><th scope="row"><code>toBox</code></th><td><code>CSSBoxType</code></td><td><code>"border"</code></td><td>The box of the receiver whose top-left corner is the origin of the output coordinates. Ignored when the receiver is a <code>Document</code> or <code>Text</code>. Use <code>"padding"</code> to position an absolutely positioned child, since that is its containing block&rsquo;s origin.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="css-box-type"><code>CSSBoxType</code> enum</h3>
+    <p>One of <code>"margin"</code>, <code>"border"</code>, <code>"padding"</code>, <code>"content"</code>, naming the CSS box areas. Measured on a box with <code>margin: 20px; border: 5px; padding: 7px</code>, the four areas relative to the box itself had top-left corners at (-20, -20), (0, 0), (5, 5) and (12, 12). Any other string throws <code>TypeError</code> during WebIDL conversion, before any layout work.</p>
+
+    <h3 id="geometry-node"><code>GeometryNode</code> and the <code>includes</code> statements</h3>
+    <p><code>GeometryNode</code> is the union <code>(Text or Element or CSSPseudoElement or Document)</code>, used for <code>from</code> and <code>relativeTo</code>. The four methods exist on <code>Element.prototype</code>, <code>Text.prototype</code> and <code>Document.prototype</code> when <code>GeometryUtils</code> is enabled, and on <code>CSSPseudoElement.prototype</code> only when <code>GeometryUtilsForCSSPseudoElement</code> is also enabled. The I2S thread states that <code>CSSPseudoElement</code> &ldquo;will go through a separate launch&rdquo;. A <code>Document</code>&rsquo;s associated document is itself; a pseudo-element&rsquo;s is its element&rsquo;s node document. <code>Comment</code>, <code>ProcessingInstruction</code> and other node types do not have the methods and are rejected as <code>from</code>/<code>relativeTo</code>.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/cssom-view/#dictdef-boxquadoptions" target="_blank" rel="noopener">CSSOM View <code>BoxQuadOptions</code></a>; <a href="https://drafts.csswg.org/cssom-view/#dictdef-convertcoordinateoptions" target="_blank" rel="noopener"><code>ConvertCoordinateOptions</code></a>; <a href="https://drafts.csswg.org/cssom-view/#enumdef-cssboxtype" target="_blank" rel="noopener"><code>CSSBoxType</code></a>; <a href="https://drafts.csswg.org/cssom-view/#typedefdef-geometrynode" target="_blank" rel="noopener"><code>GeometryNode</code></a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/css_pseudo_element.idl" target="_blank" rel="noopener">Blink css_pseudo_element.idl</a>; <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/1gxG12E8C7w/m/hSW1cfIjBQAJ" target="_blank" rel="noopener">Intent to Ship thread</a>.</span>
+
+    <h3 id="context">Context and exposure</h3>
+    <p>Window only: the methods hang off DOM nodes, which do not exist in workers. No secure context, permission, user activation or Permissions Policy is required (the IDL carries no <code>[SecureContext]</code>). Exposure is controlled entirely by the runtime flag, so feature-detect with <code>"getBoxQuads" in Element.prototype</code> and <code>"convertPointFromNode" in Element.prototype</code> separately: Firefox gates <code>getBoxQuads()</code> and the three convert methods behind two different preferences.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.idl" target="_blank" rel="noopener">Blink geometry_utils.idl</a>; <a href="https://searchfox.org/mozilla-central/source/dom/webidl/GeometryUtils.webidl" target="_blank" rel="noopener">Gecko GeometryUtils.webidl</a>.</span>
+
+    <h3 id="lifecycle">Lifecycle, timing and cost</h3>
+    <ul>
+      <li><strong>Synchronous, forces layout.</strong> Each call runs <code>UpdateStyleAndLayoutForNode</code> on the receiver&rsquo;s and the other node&rsquo;s documents before measuring, exactly like <code>getBoundingClientRect()</code>. Interleaving style writes and these reads in a loop causes layout thrashing; batch reads, or do them in a <code>requestAnimationFrame</code> callback after writes.</li>
+      <li><strong>Snapshots, not live objects.</strong> Returned <code>DOMQuad</code>/<code>DOMPoint</code> objects are new and mutable and do not update. Re-query after scrolling (document-relative results change), resizing, transform changes, font loading or DOM mutation. <code>ResizeObserver</code>, <code>scroll</code>/<code>scrollend</code> listeners and <code>MutationObserver</code> are the usual triggers.</li>
+      <li><strong>Box presence can change.</strong> A node that gains <code>display: none</code> starts returning <code>[]</code> from <code>getBoxQuads()</code> and makes the convert methods throw <code>NotFoundError</code> in Chromium; check <code>isConnected</code> and handle the exception rather than caching results across such changes.</li>
+      <li><strong>Idempotent and side-effect free</strong> apart from the forced layout. No cleanup, cancellation or state is involved.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.cc" target="_blank" rel="noopener">Blink geometry_utils.cc</a> (<code>UpdateLayoutForGeometryNodes</code>); <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/1gxG12E8C7w/m/hSW1cfIjBQAJ" target="_blank" rel="noopener">Intent to Ship (Ergonomics)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/start/"
+        title="Live example — Four corners of a turned card" loading="lazy" width="100%" height="560"
+        style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live example: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/start/" target="_blank" rel="noopener">Four corners of a turned card</a> compares <code>getBoxQuads()</code> with <code>getBoundingClientRect()</code> on a transformed card. Without the flag it explains that the method is undefined. More concepts: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/pointer-to-local/" target="_blank" rel="noopener">Draw on a rotated pad</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/line-fragments/" target="_blank" rel="noopener">Line fragments</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/leader-lines/" target="_blank" rel="noopener">Leader lines</a> and <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/edge-cases/" target="_blank" rel="noopener">Where the geometry runs out</a>.<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; CSSOM View geometry utilities</a></span></figcaption>
+    </figure>
+
+    <h3 id="example-outline">Outline a transformed element&rsquo;s real corners in an overlay</h3>
+    <pre><code data-doc-test="js"><span class="hl-cm">// &lt;div id="overlay" style="position: fixed; inset: 0; pointer-events: none"&gt;</span>
+<span class="hl-cm">//   &lt;svg width="100%" height="100%"&gt;&lt;polygon id="outline" fill="none" stroke="currentColor"/&gt;&lt;/svg&gt;</span>
+<span class="hl-cm">// &lt;/div&gt;</span>
+<span class="hl-kw">function</span> drawOutline(target) {
+  <span class="hl-kw">const</span> overlay = document.getElementById(<span class="hl-str">"overlay"</span>);
+  <span class="hl-kw">const</span> outline = document.getElementById(<span class="hl-str">"outline"</span>);
+  <span class="hl-kw">if</span> (!(<span class="hl-str">"getBoxQuads"</span> <span class="hl-kw">in</span> <span class="hl-ty">Element</span>.prototype)) {
+    <span class="hl-cm">// Fallback: the axis-aligned box only encloses a rotated element.</span>
+    <span class="hl-kw">const</span> r = target.getBoundingClientRect();
+    outline.setAttribute(<span class="hl-str">"points"</span>, <span class="hl-str">`</span><span class="hl-pun">${</span>r.left<span class="hl-pun">}</span><span class="hl-str">,</span><span class="hl-pun">${</span>r.top<span class="hl-pun">}</span><span class="hl-str"> </span><span class="hl-pun">${</span>r.right<span class="hl-pun">}</span><span class="hl-str">,</span><span class="hl-pun">${</span>r.top<span class="hl-pun">}</span><span class="hl-str"> </span><span class="hl-pun">${</span>r.right<span class="hl-pun">}</span><span class="hl-str">,</span><span class="hl-pun">${</span>r.bottom<span class="hl-pun">}</span><span class="hl-str"> </span><span class="hl-pun">${</span>r.left<span class="hl-pun">}</span><span class="hl-str">,</span><span class="hl-pun">${</span>r.bottom<span class="hl-pun">}</span><span class="hl-str">`</span>);
+    <span class="hl-kw">return</span>;
+  }
+  <span class="hl-cm">// One quad per fragment; a block box normally has one.</span>
+  <span class="hl-kw">const</span> [quad] = target.getBoxQuads({ box: <span class="hl-str">"border"</span>, relativeTo: overlay });
+  <span class="hl-kw">if</span> (!quad) <span class="hl-kw">return</span>; <span class="hl-cm">// no layout box (display: none or detached)</span>
+  <span class="hl-kw">const</span> pts = [quad.p1, quad.p2, quad.p3, quad.p4].map((p) =&gt; <span class="hl-str">`</span><span class="hl-pun">${</span>p.x<span class="hl-pun">}</span><span class="hl-str">,</span><span class="hl-pun">${</span>p.y<span class="hl-pun">}</span><span class="hl-str">`</span>);
+  outline.setAttribute(<span class="hl-str">"points"</span>, pts.join(<span class="hl-str">" "</span>));
+}
+
+<span class="hl-kw">const</span> card = document.querySelector(<span class="hl-str">".card"</span>);
+requestAnimationFrame(() =&gt; drawOutline(card));
+<span class="hl-kw">new</span> <span class="hl-ty">ResizeObserver</span>(() =&gt; drawOutline(card)).observe(card);</code></pre>
+
+    <h3 id="example-pointer">Convert pointer coordinates into a rotated element&rsquo;s own space</h3>
+    <pre><code data-doc-test="js"><span class="hl-kw">const</span> pad = document.querySelector(<span class="hl-str">".pad"</span>); <span class="hl-cm">// e.g. transform: rotate(-12deg) scale(0.9)</span>
+
+pad.addEventListener(<span class="hl-str">"pointerdown"</span>, (event) =&gt; {
+  <span class="hl-kw">let</span> local;
+  <span class="hl-kw">try</span> {
+    <span class="hl-cm">// Viewport coordinates come "from" the document; the result is measured</span>
+    <span class="hl-cm">// from pad's padding box, which is where an absolutely positioned child sits.</span>
+    local = pad.convertPointFromNode(
+      { x: event.clientX, y: event.clientY },
+      document,
+      { toBox: <span class="hl-str">"padding"</span> },
+    );
+  } <span class="hl-kw">catch</span> (err) {
+    <span class="hl-kw">if</span> (err.name === <span class="hl-str">"NotFoundError"</span>) <span class="hl-kw">return</span>; <span class="hl-cm">// pad lost its box mid-gesture</span>
+    <span class="hl-kw">throw</span> err;
+  }
+  <span class="hl-kw">const</span> dot = document.createElement(<span class="hl-str">"span"</span>);
+  dot.className = <span class="hl-str">"dot"</span>;
+  dot.style.cssText = <span class="hl-str">`position:absolute; left:</span><span class="hl-pun">${</span>local.x<span class="hl-pun">}</span><span class="hl-str">px; top:</span><span class="hl-pun">${</span>local.y<span class="hl-pun">}</span><span class="hl-str">px`</span>;
+  pad.append(dot);
+});</code></pre>
+
+    <h3 id="example-convert-rect-quad">Map a region from one element into another</h3>
+    <pre><code data-doc-test="js"><span class="hl-kw">const</span> source = document.querySelector(<span class="hl-str">"#thumbnail"</span>); <span class="hl-cm">// transformed</span>
+<span class="hl-kw">const</span> target = document.querySelector(<span class="hl-str">"#canvas-host"</span>);
+
+<span class="hl-cm">// convertRectFromNode needs a real DOMRect, not a plain object.</span>
+<span class="hl-kw">const</span> region = <span class="hl-kw">new</span> <span class="hl-ty">DOMRect</span>(<span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-num">40</span>, <span class="hl-num">30</span>); <span class="hl-cm">// in source's border-box space</span>
+<span class="hl-kw">const</span> quad = target.convertRectFromNode(region, source);
+console.log(quad.p1.x, quad.p1.y, quad.getBounds().width);
+
+<span class="hl-cm">// convertQuadFromNode accepts a plain DOMQuadInit and maps each corner.</span>
+<span class="hl-kw">const</span> contentQuad = target.convertQuadFromNode(
+  { p1: { x: <span class="hl-num">0</span>, y: <span class="hl-num">0</span> }, p2: { x: <span class="hl-num">100</span>, y: <span class="hl-num">0</span> }, p3: { x: <span class="hl-num">100</span>, y: <span class="hl-num">50</span> }, p4: { x: <span class="hl-num">0</span>, y: <span class="hl-num">50</span> } },
+  source,
+  { fromBox: <span class="hl-str">"content"</span>, toBox: <span class="hl-str">"border"</span> },
+);
+
+<span class="hl-cm">// Every line box of a wrapped text node, in viewport coordinates.</span>
+<span class="hl-kw">const</span> textNode = document.querySelector(<span class="hl-str">"p"</span>).firstChild;
+<span class="hl-kw">for</span> (<span class="hl-kw">const</span> lineQuad <span class="hl-kw">of</span> textNode.getBoxQuads()) {
+  console.log(lineQuad.getBounds().toJSON());
+}</code></pre>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/cssom-view/#the-geometryutils-interface" target="_blank" rel="noopener">CSSOM View &sect;11.1</a>; <a href="https://gist.github.com/jogibear9988/8420264d0911ce6c5aab0ac5cda0744e" target="_blank" rel="noopener">GeometryUtils explainer</a> (selection outline around a rotated card); <a href="https://github.com/node-projects/get-box-quads-polyfill" target="_blank" rel="noopener">get-box-quads-polyfill</a> for browsers without the API.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+      <table class="doc-table compat-table">
+        <caption id="compat-caption">Per-version support from BCD 8.1.13 (checked 2026-12-13), mirror entries resolved. BCD marks <code>getBoxQuads</code> experimental and has no keys for the three convert methods, so those rows use labelled interim data from ChromeStatus and engine source. &ldquo;No&rdquo; means BCD <code>version_added: false</code>.</caption>
+        <thead><tr><th scope="col">Member</th><th scope="col">Chrome</th><th scope="col">Edge</th><th scope="col">Chrome Android / WebView</th><th scope="col">Firefox</th><th scope="col">Safari / iOS</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Element.json" target="_blank" rel="noopener"><code>Element.getBoxQuads</code></a></th><td>No (162 target, flag)</td><td>No</td><td>No (162 target, flag)</td><td>31, behind pref <code>layout.css.getBoxQuads.enabled</code></td><td>No</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Text.json" target="_blank" rel="noopener"><code>Text.getBoxQuads</code></a></th><td>No (162 target, flag)</td><td>No</td><td>No (162 target, flag)</td><td>31, behind pref <code>layout.css.getBoxQuads.enabled</code></td><td>No</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Document.json" target="_blank" rel="noopener"><code>Document.getBoxQuads</code></a></th><td>No (162 target, flag)</td><td>No</td><td>No (162 target, flag)</td><td>31, behind pref <code>layout.css.getBoxQuads.enabled</code></td><td>No</td></tr>
+          <tr><th scope="row"><code>convertQuadFromNode</code> / <code>convertRectFromNode</code> / <code>convertPointFromNode</code> (Element, Text, Document)</th><td>Interim: 162 target, flag</td><td>Unknown (not in BCD)</td><td>Interim: 162 target, flag</td><td>Interim: behind pref <code>layout.css.convertFromNode.enabled</code> (version not recorded)</td><td>Unknown (not in BCD; no signal)</td></tr>
+          <tr><th scope="row"><code>CSSPseudoElement</code> includes <code>GeometryUtils</code></th><td>Interim: flag <code>GeometryUtilsForCSSPseudoElement</code>, separate launch</td><td>Unknown</td><td>Interim: flag only</td><td>Not implemented (commented out in Gecko IDL)</td><td>Unknown</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Web platform tests on <a href="https://wpt.fyi/results/css/cssom-view?label=master&amp;label=experimental&amp;aligned&amp;q=geometryutils" target="_blank" rel="noopener">wpt.fyi</a> (experimental runs, 2026-12-13): Chrome 161 dev with experimental features passes 141 of 141 <code>cssom-geometryutils-*</code> subtests; Firefox 164 Nightly and Safari Technology Preview 258 pass 2 of 141 because the preferences are off in those runs. Stable Chrome 159 passes 0, since the flag is off.</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Element.json" target="_blank" rel="noopener">BCD api/Element.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Text.json" target="_blank" rel="noopener">BCD api/Text.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Document.json" target="_blank" rel="noopener">BCD api/Document.json</a>; <a href="https://chromestatus.com/feature/6015941766807552" target="_blank" rel="noopener">ChromeStatus 6015941766807552</a>; <a href="https://searchfox.org/mozilla-central/source/dom/webidl/GeometryUtils.webidl" target="_blank" rel="noopener">Gecko GeometryUtils.webidl</a>; <a href="https://searchfox.org/mozilla-central/source/modules/libpref/init/StaticPrefList.yaml" target="_blank" rel="noopener">Gecko StaticPrefList.yaml</a>; <a href="https://bugs.webkit.org/show_bug.cgi?id=321597" target="_blank" rel="noopener">WebKit bug 321597</a>; <a href="https://webstatus.dev/features/getboxquads" target="_blank" rel="noopener">webstatus.dev getboxquads</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p>The methods expose layout geometry that a same-origin script can already compute from <code>getBoundingClientRect()</code>, <code>getClientRects()</code>, <code>getComputedStyle()</code> transforms and offsets. They add precision and convenience, not new information. The cross-document case is the trust boundary: conversion between nodes in different documents is allowed only when every document on the container chain between them is same origin with the receiver&rsquo;s document. Otherwise the call throws <code>SecurityError</code>, so a page cannot measure inside a cross-origin iframe, and a framed document cannot measure its embedder through a cross-origin hop. No storage, permission prompt or network activity is involved. The Intent to Ship lists no new security risks; the TAG review (<a href="https://github.com/w3ctag/design-reviews/issues/1320" target="_blank" rel="noopener">#1320</a>) was pending on 2026-12-13.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/cssom-view/#check-the-documents-for-coordinate-conversion" target="_blank" rel="noopener">CSSOM View &ldquo;check the documents for coordinate conversion&rdquo;</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/dom/geometry_utils.cc" target="_blank" rel="noopener">Blink geometry_utils.cc</a> (<code>CheckSameOriginPath</code>); <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/1gxG12E8C7w/m/hSW1cfIjBQAJ" target="_blank" rel="noopener">Intent to Ship (Security)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="spec-caption">
+      <table class="doc-table">
+        <caption id="spec-caption">Specifications defining the geometry utilities</caption>
+        <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://drafts.csswg.org/cssom-view/" target="_blank" rel="noopener">CSSOM View Module (Editor&rsquo;s Draft)</a></td><td><a href="https://drafts.csswg.org/cssom-view/#the-geometryutils-interface" target="_blank" rel="noopener">&sect;11.1 The GeometryUtils Interface</a></td></tr>
+          <tr><td><a href="https://drafts.csswg.org/geometry-1/" target="_blank" rel="noopener">Geometry Interfaces Module Level 1</a></td><td><a href="https://drafts.csswg.org/geometry-1/#domquad" target="_blank" rel="noopener"><code>DOMQuad</code></a>, <a href="https://drafts.csswg.org/geometry-1/#dompoint" target="_blank" rel="noopener"><code>DOMPoint</code></a>, <a href="https://drafts.csswg.org/geometry-1/#domrect" target="_blank" rel="noopener"><code>DOMRect</code></a> (return and argument types)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/cssom-view-geometry-utilities/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; CSSOM View geometry utilities (5 interactive concepts)</a></li>
+      <li><a href="https://gist.github.com/jogibear9988/8420264d0911ce6c5aab0ac5cda0744e" target="_blank" rel="noopener">GeometryUtils explainer</a> and <a href="https://gist.github.com/jogibear9988/fab3ab3f4529874c91f07d0d3768d0b7" target="_blank" rel="noopener">dev-trial instructions</a></li>
+      <li><a href="https://github.com/node-projects/get-box-quads-polyfill" target="_blank" rel="noopener">get-box-quads-polyfill</a> &middot; <a href="https://jogibear9988.github.io/getBoxQuadsPolyfill" target="_blank" rel="noopener">polyfill demo</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/getBoundingClientRect" target="_blank" rel="noopener">MDN &mdash; <code>Element.getBoundingClientRect()</code></a> and <a href="https://developer.mozilla.org/en-US/docs/Web/API/DOMQuad" target="_blank" rel="noopener"><code>DOMQuad</code></a></li>
+      <li><a href="https://chromestatus.com/feature/6015941766807552" target="_blank" rel="noopener">ChromeStatus &mdash; CSSOM View geometry utilities (6015941766807552)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
