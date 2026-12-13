@@ -11,6 +11,10 @@
     .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
     .doc-table tr:last-child td { border-bottom: none; }
     .doc-table code { background: transparent; border: none; padding: 0; }
+    /* The BCD compat table sits in a scrolling .table-wrap region, so wrap at word
+       boundaries instead of mid-word, and scroll rather than crush the 8 columns. */
+    body:has(.crumbs a[href="/v148/"]) .table-wrap .doc-table.compat-table { min-width: 46rem; }
+    .compat-table th, .compat-table td, .compat-table code { overflow-wrap: normal; }
     .mdn-card a { font-weight: 600; }
     .mdn-card ul { margin: 0.5rem 0 0; }
   </style>
@@ -32,7 +36,7 @@
         <li class="limited">Firefox &middot; Not supported (<a href="https://github.com/mozilla/standards-positions/issues/570" target="_blank" rel="noopener">#570</a>)</li>
         <li class="limited">Safari &middot; Not supported (<a href="https://github.com/WebKit/standards-positions/issues/30" target="_blank" rel="noopener">#30</a>)</li>
       </ul>
-      <p>The parent <a href="https://webstatus.dev/features/secure-payment-confirmation" target="_blank" rel="noopener"><code>secure-payment-confirmation</code> web-feature</a> is <strong>Limited availability</strong> on <a href="https://api.webstatus.dev/v1/features/secure-payment-confirmation" target="_blank" rel="noopener">webstatus.dev</a> (Chrome 139, Chrome Android 139, Edge 139). Live MDN check (2026-11-27): <a href="https://developer.mozilla.org/en-US/docs/Web/API/PaymentRequest/getSecurePaymentConfirmationCapabilities_static" target="_blank" rel="noopener">MDN: <code>PaymentRequest.getSecurePaymentConfirmationCapabilities()</code></a> (HTTP 200) now publishes full reference documentation including syntax, return value (<code>browserBoundKeyHardware</code>), usage example, specification link, and <a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener">BCD compatibility data</a> (Chrome 148, Edge mirror, Firefox/Safari unsupported).</p>
+      <p>The parent <a href="https://webstatus.dev/features/secure-payment-confirmation" target="_blank" rel="noopener"><code>secure-payment-confirmation</code> web-feature</a> is <strong>Limited availability</strong> on <a href="https://api.webstatus.dev/v1/features/secure-payment-confirmation" target="_blank" rel="noopener">webstatus.dev</a> (Chrome 139, Chrome Android 139, Edge 139). Live MDN check (2026-11-27): <a href="https://developer.mozilla.org/en-US/docs/Web/API/PaymentRequest/getSecurePaymentConfirmationCapabilities_static" target="_blank" rel="noopener">MDN: <code>PaymentRequest.getSecurePaymentConfirmationCapabilities()</code></a> (HTTP 200) now publishes full reference documentation including syntax, return value (<code>browserBoundKeyHardware</code>), usage example, specification link, and <a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener">BCD compatibility data</a> (Chrome 148, Edge mirror, Firefox/Safari unsupported). The BCD key <code>api.PaymentRequest.getSecurePaymentConfirmationCapabilities_static</code> is not yet mapped to a web-features ID, so the parent feature&rsquo;s status above is the closest Baseline signal; per-version data is in <a href="#browser-compatibility">Browser compatibility</a> (BCD 8.1.13 and webstatus.dev re-checked 2026-12-13).</p>
     </div>
   </header>
 
@@ -71,7 +75,7 @@
           <tr><th scope="row">Status</th><td>Enabled by default</td></tr>
           <tr><th scope="row">New method</th><td><code>PaymentRequest.getSecurePaymentConfirmationCapabilities()</code></td></tr>
           <tr><th scope="row">Returns</th><td>Promise resolving to a <code>SecurePaymentConfirmationCapabilities</code> record (e.g. <code>{ browserBoundKeyHardware: boolean }</code>)</td></tr>
-          <tr><th scope="row">Context</th><td>Secure context (HTTPS); requires the <code>payment</code> Permissions Policy</td></tr>
+          <tr><th scope="row">Context</th><td>Secure context (HTTPS; <code>PaymentRequest</code> is <code>[SecureContext]</code>), <code>Window</code> only; requires the <code>payment</code> Permissions Policy (default allowlist <code>self</code>, so cross-origin iframes need <code>allow="payment"</code>)</td></tr>
           <tr><th scope="row">Spec</th><td><a href="https://w3c.github.io/secure-payment-confirmation/" target="_blank" rel="noopener">W3C Secure Payment Confirmation specification</a> (<a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">&sect;capabilities</a>)</td></tr>
           <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/4727235745546240" target="_blank" rel="noopener">4727235745546240 &mdash; Get Secure Payment Confirmation Capabilities</a> (<a href="https://chromestatus.com/api/v0/features/4727235745546240" target="_blank" rel="noopener">API record</a>)</td></tr>
         </tbody>
@@ -83,19 +87,31 @@
   <section>
     <h2 id="why">why it exists</h2>
     <p>Secure Payment Confirmation (SPC) lets merchants authenticate users via WebAuthn during a payment flow. SPC supports advanced features like browser-bound keys (hardware-backed credentials tied to the device). Before Chrome 148, there was no way for a site to programmatically check whether the browser and OS combination supported a particular SPC capability &mdash; a merchant might attempt to use browser-bound keys on a platform that doesn't support them and receive an opaque error. <code>getSecurePaymentConfirmationCapabilities()</code> provides a capability-detection step so merchants can branch their payment flow appropriately.</p>
-    <span class="citation">Source: <a href="https://www.mail-archive.com/blink-dev@chromium.org/msg16054.html" target="_blank" rel="noopener">blink-dev Intent to Ship: Get Secure Payment Confirmation Capabilities</a>; <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C SPC specification &sect;capabilities</a>, April 2026.</span>
+    <p><strong>Privacy.</strong> The spec flags the method as a fingerprinting risk because it silently reveals device capabilities (for <code>browserBoundKeyHardware</code>, whether the device has a hardware security chip). User agents SHOULD omit a key rather than return <code>false</code>, and MAY omit a key even when the capability is supported, so a missing key means &ldquo;unknown&rdquo;, never &ldquo;unsupported&rdquo;. The call needs no user activation and shows no UI; the <code>payment</code> Permissions Policy is its only gate. Chromium resolves with whatever capability list the browser process returns, sorted by key.</p>
+    <span class="citation">Source: <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/wiViFIaNy5I/m/65-8PdotAgAJ" target="_blank" rel="noopener">blink-dev Intent to Ship: Get Secure Payment Confirmation Capabilities</a> (March 2026; <a href="https://www.mail-archive.com/blink-dev@chromium.org/msg16054.html" target="_blank" rel="noopener">mail-archive copy</a>); <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C SPC specification &sect;capabilities</a>; <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-fingerprinting-via-get-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C SPC &sect;12.6 Fingerprinting via getSecurePaymentConfirmationCapabilities</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.cc" target="_blank" rel="noopener">Chromium <code>payment_request.cc</code></a>.</span>
   </section>
 
   <section>
     <h2 id="syntax">shape of the API</h2>
     <p>Static method on <code>PaymentRequest</code> (secure contexts only, taking no arguments) returning a <code>Promise</code> that resolves to a <code>SecurePaymentConfirmationCapabilities</code> record (<code>record&lt;DOMString, boolean&gt;</code>) with keys sorted in ascending lexicographical order:</p>
+    <p><strong>Formal syntax</strong> (Web IDL from <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C SPC &sect;4.7</a>; Chromium&rsquo;s <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.idl" target="_blank" rel="noopener"><code>payment_request.idl</code></a> matches and adds <code>[RuntimeEnabled=SecurePaymentConfirmationCapabilities]</code>):</p>
+    <pre tabindex="0" data-doc-test="idl"><code>partial interface PaymentRequest {
+    static Promise&lt;SecurePaymentConfirmationCapabilities&gt; getSecurePaymentConfirmationCapabilities();
+};
+
+typedef record&lt;DOMString, boolean&gt; SecurePaymentConfirmationCapabilities;
+
+enum SecurePaymentConfirmationCapability {
+  "browserBoundKeyHardware",
+};</code></pre>
     <pre tabindex="0"><code><span class="hl-cm">// Static method signature</span>
 <span class="hl-kw">const</span> caps = <span class="hl-kw">await</span> <span class="hl-ty">PaymentRequest</span>.getSecurePaymentConfirmationCapabilities();</code></pre>
 
     <p>The resolved object maps capability identifiers from the <code>SecurePaymentConfirmationCapability</code> enum to Booleans (<code>true</code> if currently supported, <code>false</code> otherwise). The currently defined key in <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C SPC &sect;4.7</a> and Chromium is <code>browserBoundKeyHardware</code>, indicating whether hardware-backed browser-bound keys are supported on the device.</p>
 
-    <p>The returned promise rejects with a <code>NotAllowedError</code> <code>DOMException</code> if the <code>payment</code> Permissions Policy is disabled in the current document, or <code>NotSupportedError</code> if Secure Payment Confirmation capabilities are disabled (<a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.cc" target="_blank" rel="noopener">Chromium <code>payment_request.cc</code></a>). The method is only available on platforms that support Secure Payment Confirmation: Android, macOS, and Windows. On other platforms (Linux, ChromeOS), the method is not present.</p>
-    <span class="citation">Source: <a href="https://www.mail-archive.com/blink-dev@chromium.org/msg16054.html" target="_blank" rel="noopener">blink-dev Intent to Ship</a>; <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C Secure Payment Confirmation &sect;4.7</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.cc" target="_blank" rel="noopener">Chromium <code>payment_request.cc</code></a>; <a href="https://www.mail-archive.com/blink-dev@chromium.org/msg15946.html" target="_blank" rel="noopener">Intent to Prototype</a> (re-verified 2026-11-27).</span>
+    <p>The returned promise rejects with a <code>NotAllowedError</code> <code>DOMException</code> if the <code>payment</code> Permissions Policy is disabled in the current document, or <code>NotSupportedError</code> if Secure Payment Confirmation capabilities are disabled (<a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.cc" target="_blank" rel="noopener">Chromium <code>payment_request.cc</code></a>). Secure Payment Confirmation itself is enabled only on Android, macOS and Windows (the <a href="https://chromium.googlesource.com/chromium/src/+/main/content/public/common/content_features.cc" target="_blank" rel="noopener"><code>SecurePaymentConfirmationBrowser</code></a> feature is disabled by default on Linux and ChromeOS). The method is still exposed on those platforms, because its IDL is gated only by the <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener"><code>SecurePaymentConfirmationCapabilities</code></a> runtime flag (status <code>stable</code>), but the promise rejects with <code>NotSupportedError</code> (&ldquo;The feature is not enabled.&rdquo;). Feature-detecting the method is therefore not enough; handle the rejection too.</p>
+    <p>A key that is present maps to <code>true</code> (known supported) or <code>false</code> (known unsupported); a key that is absent means support is unknown. Keys are sorted in ascending lexicographical order.</p>
+    <span class="citation">Source: <a href="https://www.mail-archive.com/blink-dev@chromium.org/msg16054.html" target="_blank" rel="noopener">blink-dev Intent to Ship</a>; <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C Secure Payment Confirmation &sect;4.7</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.cc" target="_blank" rel="noopener">Chromium <code>payment_request.cc</code></a>; <a href="https://www.mail-archive.com/blink-dev@chromium.org/msg15946.html" target="_blank" rel="noopener">Intent to Prototype</a> (<a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/mZ56fo-NdX4/m/8iDVJ3X7AAAJ" target="_blank" rel="noopener">Google Groups thread</a>) (re-verified 2026-11-27); <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.idl" target="_blank" rel="noopener">Chromium <code>payment_request.idl</code></a>, <a href="https://chromium.googlesource.com/chromium/src/+/main/content/public/common/content_features.cc" target="_blank" rel="noopener"><code>content_features.cc</code></a> and <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener"><code>runtime_enabled_features.json5</code></a> (re-checked 2026-12-13; the Linux rejection was reproduced in headless Chromium 158).</span>
   </section>
 
   <section>
@@ -103,7 +119,7 @@
     <p>Feature-detect the method and check for hardware-backed browser-bound key support (<code>browserBoundKeyHardware</code>) before initiating payment:</p>
     <pre tabindex="0"><code><span class="hl-kw">if</span> (<span class="hl-str">'getSecurePaymentConfirmationCapabilities'</span> <span class="hl-kw">in</span> <span class="hl-ty">PaymentRequest</span>) {
   <span class="hl-kw">const</span> caps = <span class="hl-kw">await</span> <span class="hl-ty">PaymentRequest</span>.getSecurePaymentConfirmationCapabilities();
-  <span class="hl-kw">if</span> (caps.browserBoundKeyHardware) {
+  <span class="hl-kw">if</span> (caps.browserBoundKeyHardware === <span class="hl-num">true</span>) {
     <span class="hl-cm">// Browser supports hardware-backed browser-bound keys in SPC</span>
     initiateSecurePaymentWithBoundKeys();
   } <span class="hl-kw">else</span> {
@@ -111,25 +127,56 @@
     initiateStandardPayment();
   }
 }</code></pre>
-    <span class="citation">Source: <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C SPC &sect;4.7</a>; <a href="https://developer.mozilla.org/en-US/docs/Web/API/PaymentRequest/getSecurePaymentConfirmationCapabilities_static" target="_blank" rel="noopener">MDN: <code>PaymentRequest.getSecurePaymentConfirmationCapabilities()</code></a>.</span>
+    <p>A sturdier version distinguishes &ldquo;unsupported&rdquo;, &ldquo;unknown&rdquo; and the two rejections:</p>
+    <pre tabindex="0"><code><span class="hl-kw">async function</span> hardwareBoundKeyStatus() {
+  <span class="hl-kw">if</span> (!(<span class="hl-str">'PaymentRequest'</span> <span class="hl-kw">in</span> window) ||
+      !(<span class="hl-str">'getSecurePaymentConfirmationCapabilities'</span> <span class="hl-kw">in</span> <span class="hl-ty">PaymentRequest</span>)) {
+    <span class="hl-kw">return</span> <span class="hl-str">'api-missing'</span>;            <span class="hl-cm">// Chrome &lt; 148, Firefox, Safari</span>
+  }
+  <span class="hl-kw">try</span> {
+    <span class="hl-kw">const</span> caps = <span class="hl-kw">await</span> <span class="hl-ty">PaymentRequest</span>.getSecurePaymentConfirmationCapabilities();
+    <span class="hl-kw">if</span> (!(<span class="hl-str">'browserBoundKeyHardware'</span> <span class="hl-kw">in</span> caps)) <span class="hl-kw">return</span> <span class="hl-str">'unknown'</span>; <span class="hl-cm">// UA omitted the key</span>
+    <span class="hl-kw">return</span> caps.browserBoundKeyHardware ? <span class="hl-str">'hardware'</span> : <span class="hl-str">'not-hardware'</span>;
+  } <span class="hl-kw">catch</span> (err) {
+    <span class="hl-cm">// NotAllowedError: the "payment" Permissions Policy is off in this document.</span>
+    <span class="hl-cm">// NotSupportedError: SPC is disabled (for example Chrome on Linux or ChromeOS).</span>
+    <span class="hl-kw">return</span> err.name;
+  }
+}</code></pre>
+    <p>To call it from a cross-origin iframe, the embedder must delegate the policy: <code>&lt;iframe src="https://psp.example/checkout" allow="payment"&gt;</code>.</p>
+    <p>No Chrome Platform Showcase concept is embedded here: the v148 showcase concepts read invented <code>spcSupported</code> and <code>authenticatorAttachment</code> keys that the spec does not define. The v147-filed <a data-demo-rel="related" href="https://chrome-platform-showcase.kinlan-test.workers.dev/v147/get-secure-payment-confirmation-capabilities/spc-auth-flow/" target="_blank" rel="noopener">SPC auth flow concept</a> uses the correct <code>browserBoundKeyHardware</code> key and the &ldquo;omitted key means unknown&rdquo; rule, but labels the method as Chrome 147 (BCD and ChromeStatus record 148) and needs <code>payment</code> and WebAuthn permissions that a sandboxed embed cannot grant, so it is linked rather than framed.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/secure-payment-confirmation/#sctn-secure-payment-confirmation-capabilities" target="_blank" rel="noopener">W3C SPC &sect;4.7</a>; <a href="https://developer.mozilla.org/en-US/docs/Web/API/PaymentRequest/getSecurePaymentConfirmationCapabilities_static" target="_blank" rel="noopener">MDN: <code>PaymentRequest.getSecurePaymentConfirmationCapabilities()</code></a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/payments/payment_request.cc" target="_blank" rel="noopener">Chromium <code>payment_request.cc</code></a>.</span>
   </section>
 
   <section>
     <h2 id="browser-compatibility">browser support</h2>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+      <table class="doc-table compat-table">
+        <caption id="compat-caption">Per-version support from BCD 8.1.13 (checked 2026-12-13). &ldquo;No&rdquo; means BCD <code>version_added: false</code>.</caption>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Firefox Android</th><th scope="col">Safari</th><th scope="col">Safari iOS</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener"><code>PaymentRequest.<wbr>getSecurePaymentConfirmationCapabilities()</code></a> (experimental)</th><td>148</td><td>148</td><td>148</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener"><code>PaymentRequest.<wbr>securePaymentConfirmationAvailability()</code></a> (experimental, related)</th><td>139</td><td>139</td><td>139</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener"><code>PaymentRequest</code></a></th><td>60</td><td>53</td><td>15</td><td>55 (behind a flag)</td><td>No</td><td>11.1</td><td>11.3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>BCD also records Android WebView 148, Samsung Internet 31.0 and Opera 132 for the capabilities method, and gives no platform split. Chrome&rsquo;s own data narrows that: SPC is enabled only on Android, macOS and Windows, and on Linux and ChromeOS the method exists but rejects with <code>NotSupportedError</code>. ChromeStatus records no WebView milestone.</p>
+    <p>Platform and standards-position notes:</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="positions-caption">
       <table class="doc-table">
-        <caption id="compat-caption">Cross-browser support and standards positions for PaymentRequest.getSecurePaymentConfirmationCapabilities() (verified 2026-11-27)</caption>
+        <caption id="positions-caption">Cross-browser support and standards positions for PaymentRequest.getSecurePaymentConfirmationCapabilities() (verified 2026-11-27, corrected 2026-12-13)</caption>
         <thead><tr><th scope="col">Browser</th><th scope="col">Support</th></tr></thead>
         <tbody>
           <tr><th scope="row">Chrome 148+ (macOS, Windows, Android)</th><td>Enabled by default (<a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener">BCD Chrome 148</a>)</td></tr>
-          <tr><th scope="row">Chrome 148+ (Linux, ChromeOS)</th><td>Not available (SPC not supported)</td></tr>
+          <tr><th scope="row">Chrome 148+ (Linux, ChromeOS)</th><td>Method exposed, but the promise rejects with <code>NotSupportedError</code> because SPC is disabled on these platforms</td></tr>
           <tr><th scope="row">Edge 148+</th><td>Mirrors Chrome (<a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener">BCD mirror</a>)</td></tr>
           <tr><th scope="row">Firefox</th><td>Not supported / No position (<a href="https://github.com/mozilla/standards-positions/issues/570" target="_blank" rel="noopener">standards-positions #570</a>)</td></tr>
           <tr><th scope="row">Safari</th><td>Not supported / No position (<a href="https://github.com/WebKit/standards-positions/issues/30" target="_blank" rel="noopener">standards-positions #30</a>)</td></tr>
         </tbody>
       </table>
     </div>
-    <span class="citation">Source: <a href="https://chromestatus.com/feature/4727235745546240" target="_blank" rel="noopener">chromestatus.com feature page</a>; <a href="https://github.com/mozilla/standards-positions/issues/570" target="_blank" rel="noopener">mozilla standards-positions #570</a>; <a href="https://github.com/WebKit/standards-positions/issues/30" target="_blank" rel="noopener">WebKit standards-positions #30</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener">BCD PaymentRequest</a> (verified 2026-11-27).</span>
+    <span class="citation">Source: <a href="https://chromestatus.com/feature/4727235745546240" target="_blank" rel="noopener">chromestatus.com feature page</a>; <a href="https://github.com/mozilla/standards-positions/issues/570" target="_blank" rel="noopener">mozilla standards-positions #570</a>; <a href="https://github.com/WebKit/standards-positions/issues/30" target="_blank" rel="noopener">WebKit standards-positions #30</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/PaymentRequest.json" target="_blank" rel="noopener">BCD PaymentRequest</a> (verified 2026-11-27); <a href="https://www.npmjs.com/package/@mdn/browser-compat-data/v/8.1.13" target="_blank" rel="noopener">BCD 8.1.13 release</a>, <a href="https://api.webstatus.dev/v1/features/secure-payment-confirmation" target="_blank" rel="noopener">webstatus.dev API</a> and <a href="https://chromium.googlesource.com/chromium/src/+/main/content/public/common/content_features.cc" target="_blank" rel="noopener">Chromium <code>content_features.cc</code></a> (re-checked 2026-12-13).</span>
   </section>
 
   <section>
