@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support SVG and MathML &lt;template for&gt; patch targets — Chrome 162 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 44rem; }
+    .compat-table th, .compat-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+    .rule-table { min-width: 36rem; }
+    .example-embed { margin: 1.5rem 0; }
+    .example-embed iframe { display: block; inline-size: 100%; max-inline-size: 100%; }
+    .example-embed figcaption { font-size: 0.85rem; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v162/">&larr; Chrome 162 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v162 &middot; DOM &middot; target milestone; still experimental on Chromium main</p>
+    <h1>Support SVG and MathML &lt;template for&gt; patch targets</h1>
+    <p class="lede"><code>&lt;template for="name"&gt;</code> patches its contents into the place marked by a <code>&lt;?marker name="name"&gt;</code> or <code>&lt;?start name="name"&gt;</code>&hellip;<code>&lt;?end&gt;</code> processing instruction. Until now the parser always built those contents as HTML, so a marker inside <code>&lt;svg&gt;</code> or <code>&lt;math&gt;</code> received HTML-namespace elements that never rendered. With this change (WHATWG HTML PR #13389) the template gets a <em>template content namespace</em> taken from the patch target, and its contents are parsed as SVG, MathML or HTML to match. A set of parser safety boundaries comes with it: customized built-in templates cannot patch, MathML <code>&lt;annotation-xml&gt;</code> and text integration points are refused as targets, and HTML &ldquo;breakout&rdquo; tags and stray end tags cannot escape the template.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability &mdash; Chromium only, and only behind a flag today; Chrome 162 is the ChromeStatus target (checked 2026-12-20)</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; 162 target; <code>ForeignContentPatching</code> is experimental on main (<a href="https://chromestatus.com/feature/5150585446858752" target="_blank" rel="noopener">ChromeStatus</a>)</li>
+        <li class="limited">Edge &middot; Chromium-based; follows Chromium</li>
+        <li class="limited">Firefox &middot; No <code>&lt;template for&gt;</code>; positive signal (<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2053472" target="_blank" rel="noopener">bug 2053472</a>)</li>
+        <li class="limited">Safari &middot; No <code>&lt;template for&gt;</code>; positive signal (<a href="https://bugs.webkit.org/show_bug.cgi?id=318869" target="_blank" rel="noopener">WebKit bug 318869</a>)</li>
+      </ul>
+      <p>ChromeStatus maps this to the <a href="https://webstatus.dev/features/template-for" target="_blank" rel="noopener"><code>template-for</code> web-feature</a>, which is <strong>Limited availability</strong> on <a href="https://api.webstatus.dev/v1/features/template-for" target="_blank" rel="noopener">webstatus.dev</a> (Chrome, Chrome Android and Edge 150 only). That status describes <code>&lt;template for&gt;</code> as a whole; there is no separate entry or BCD key for foreign-content targets. MDN&rsquo;s <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/template" target="_blank" rel="noopener"><code>&lt;template&gt;</code> page</a> documents out-of-order patching but not SVG or MathML targets (checked 2026-12-20), so gendn writes a full reference.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Chrome 162 is a target milestone (dev channel today) &mdash; the feature is still behind a flag on Chromium main.</strong>
+    <p>The <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a> files this under <em>Enabled by default</em>, but the <a href="https://chromestatus.com/api/v0/features/5150585446858752" target="_blank" rel="noopener">ChromeStatus API record</a> reports implementation status <em>Proposed</em>, feature type &ldquo;No developer-visible change&rdquo;, and no blink-dev intent. The implementing <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8619214" target="_blank" rel="noopener">CL 8619214</a> merged on 2026-12-15 behind the runtime feature <code>ForeignContentPatching</code>, which is <code>status: "experimental"</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a> on main (read 2026-12-20). Until it flips to stable, Chrome 161 and later <strong>refuse</strong> SVG and MathML patch targets by default (the template stays in the DOM). To try the new behaviour in a 162 build, enable <code>chrome://flags/#enable-experimental-web-platform-features</code> or launch Chrome with <code>--enable-blink-features=ForeignContentPatching</code>.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#target-namespace">Template content namespace</a></li>
+      <li><a href="#foreign-parsing">Parsing in SVG or MathML</a></li>
+      <li><a href="#safety-boundaries">Safety boundaries</a></li>
+      <li><a href="#runtime-flag">Runtime flag and versions</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="glance-caption">
+      <table class="doc-table">
+        <caption id="glance-caption">Chrome 162 status and primary sources for SVG and MathML &lt;template for&gt; patch targets</caption>
+        <tbody>
+          <tr><th scope="row">Status in Chrome 162</th><td>Listed under <em>Enabled by default</em> (desktop, Android, WebView 162) in the <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a>; 162 is the dev channel on 2026-12-20</td></tr>
+          <tr><th scope="row">Runtime flag on main</th><td><code>ForeignContentPatching</code> &mdash; <code>status: "experimental"</code> (<a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>)</td></tr>
+          <tr><th scope="row">Specification</th><td><a href="https://html.spec.whatwg.org/multipage/scripting.html#template-content-namespace" target="_blank" rel="noopener">HTML &mdash; template content namespace</a>, <a href="https://html.spec.whatwg.org/multipage/scripting.html#prepare-content-patching" target="_blank" rel="noopener">prepare content patching</a>, <a href="https://html.spec.whatwg.org/multipage/parsing.html#resolve-a-parser-context-namespace" target="_blank" rel="noopener">resolve a parser context namespace</a> (added by <a href="https://github.com/whatwg/html/pull/13389" target="_blank" rel="noopener">whatwg/html PR #13389</a>, now in the living standard)</td></tr>
+          <tr><th scope="row">Explainer</th><td><a href="https://github.com/WICG/declarative-partial-updates/blob/main/patching-explainer.md#patching-into-svg-and-mathml-foreign-content" target="_blank" rel="noopener">WICG declarative-partial-updates &mdash; Patching into SVG and MathML (foreign content)</a></td></tr>
+          <tr><th scope="row">Implementation</th><td><a href="https://chromium-review.googlesource.com/c/chromium/src/+/8619214" target="_blank" rel="noopener">CL 8619214 &ldquo;[HTML] Support SVG and MathML &lt;template for&gt; targets&rdquo;</a> (merged 2026-12-15, <code>#1773148</code>, after the 161 branch point <code>#1772400</code>) &middot; replaced <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8859952" target="_blank" rel="noopener">CL 8859952 &ldquo;Temporarily disallow SVG/MathML patch targets&rdquo;</a> (merged 2026-12-01, <code>#1758785</code>)</td></tr>
+          <tr><th scope="row">Spec issue</th><td><a href="https://github.com/whatwg/html/issues/12976" target="_blank" rel="noopener">whatwg/html #12976</a> (raised after Preact adopted <code>&lt;template for&gt;</code> and still needed its old path for SVG/MathML)</td></tr>
+          <tr><th scope="row">Tracking bug</th><td><a href="https://issues.chromium.org/issues/431374376" target="_blank" rel="noopener">issues.chromium.org/431374376</a></td></tr>
+          <tr><th scope="row">Web platform tests</th><td><a href="https://github.com/web-platform-tests/wpt/pull/66240" target="_blank" rel="noopener">WPT PR 66240</a>: <a href="https://wpt.fyi/results/html/semantics/scripting-1/the-template-element/template-for/template-for-namespace.html" target="_blank" rel="noopener">template-for-namespace.html</a> and <a href="https://wpt.fyi/results/html/semantics/scripting-1/the-template-element/template-for/template-for-namespace-customized-builtin.html" target="_blank" rel="noopener">template-for-namespace-customized-builtin.html</a></td></tr>
+          <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5150585446858752" target="_blank" rel="noopener">5150585446858752 &mdash; Support SVG and MathML &lt;template for&gt; patch targets</a> (<a href="https://chromestatus.com/api/v0/features/5150585446858752" target="_blank" rel="noopener">API record</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>No new markup. The existing <code>&lt;template for&gt;</code> syntax now works when the marker sits inside SVG or MathML:</p>
+    <pre><code data-doc-test="html"><span class="hl-pun">&lt;</span><span class="hl-ty">svg</span> <span class="hl-attr">viewBox</span><span class="hl-pun">=</span><span class="hl-str">"0 0 100 100"</span><span class="hl-pun">&gt;</span>
+  <span class="hl-kw">&lt;?start name="chart"&gt;&lt;text y="50"&gt;Loading…&lt;/text&gt;&lt;?end&gt;
+&lt;/svg&gt;
+
+&lt;template for="chart"&gt;
+  &lt;circle cx="50" cy="50" r="40"/&gt;
+&lt;/template&gt;</span></code></pre>
+    <p>The new spec concept, quoted from HTML:</p>
+    <blockquote class="spec-quote"><p>Each template element has a template content namespace, which is a content namespace, initially the HTML namespace.</p></blockquote>
+    <p>A <em>content namespace</em> is the HTML, SVG or MathML namespace. The template&rsquo;s <code>for</code> attribute and its <a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLTemplateElement/htmlFor" target="_blank" rel="noopener"><code>htmlFor</code></a> reflection are unchanged; the namespace is internal state and has no IDL attribute.</p>
+    <p>This reference documents four parts: <a href="#target-namespace">how the template content namespace is resolved</a>, <a href="#foreign-parsing">how contents are parsed in SVG or MathML</a> (case fixes such as <code>clipPath</code>, CDATA sections), <a href="#safety-boundaries">the safety boundaries</a> (no <code>annotation-xml</code> or <code>mtext</code> targets), and <a href="#runtime-flag">the <code>ForeignContentPatching</code> flag and per-version behaviour</a>.</p>
+    <span class="citation">Source: <a href="https://html.spec.whatwg.org/multipage/scripting.html#template-content-namespace" target="_blank" rel="noopener">HTML &sect;4.12.3 template content namespace</a>; <a href="https://html.spec.whatwg.org/multipage/parsing.html#content-namespace" target="_blank" rel="noopener">HTML content namespace</a>; <a href="https://github.com/whatwg/html/pull/13389" target="_blank" rel="noopener">whatwg/html PR #13389 diff</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="target-namespace">Resolving the template content namespace</h2>
+    <h3 id="ns-inputs">Inputs</h3>
+    <p>When the parser meets <code>&lt;template for="<var>name</var>"&gt;</code> it runs <em>prepare content patching</em> with the scope, the template and the parser. It finds the marker (<code>&lt;?marker name="<var>name</var>"&gt;</code> or a matching <code>&lt;?start&gt;</code>/<code>&lt;?end&gt;</code> pair) and takes the marker&rsquo;s parent as the <var>patchTarget</var>. If that parent is a <code>DocumentFragment</code> with no host (fragment parsing), the fragment parser&rsquo;s context element is used instead. The output of this step is the template content namespace.</p>
+    <h3 id="ns-outputs">Outputs</h3>
+    <p><em>Resolve a parser context namespace</em> given <var>patchTarget</var>:</p>
+    <ol>
+      <li>A <code>DocumentFragment</code> (shadow root or template content) is replaced by its host.</li>
+      <li>Not an element &rarr; HTML.</li>
+      <li>A <code>&lt;template&gt;</code> &rarr; that template&rsquo;s own template content namespace (nested patches inherit).</li>
+      <li>An HTML integration point (SVG <code>&lt;foreignObject&gt;</code>, <code>&lt;desc&gt;</code>, <code>&lt;title&gt;</code>; MathML <code>&lt;annotation-xml&gt;</code> with an HTML encoding) &rarr; HTML.</li>
+      <li>An element in the SVG or MathML namespace &rarr; that namespace.</li>
+      <li>Anything else &rarr; HTML.</li>
+    </ol>
+    <p>The result is stored as the template&rsquo;s template content namespace before the old placeholder nodes between the markers are removed. The template element itself is not inserted into the DOM when patching succeeds, exactly as for HTML targets.</p>
+    <h3 id="ns-errors">Errors</h3>
+    <p>Nothing throws. If <em>prepare content patching</em> returns false (no marker, empty <code>for</code>, or a <a href="#safety-boundaries">safety boundary</a>), the parser inserts the <code>&lt;template&gt;</code> as an ordinary element and its contents stay inert in <code>template.content</code>, parsed as HTML; its template content namespace stays HTML.</p>
+    <h3 id="ns-context">Context</h3>
+    <p>Applies wherever the HTML parser applies patches: the main document parser, <code>Document.parseHTMLUnsafe()</code>, <code>DOMParser</code>, <code>setHTMLUnsafe()</code>, <code>innerHTML</code> and streaming insertion. In Chromium, a template with a <code>src</code> attribute (external patch, behind the separate <code>DeclarativeFragment</code> flag) still only accepts HTML targets. The patch and its target must be in the same tree scope, as for HTML patching. No permission or secure context is needed.</p>
+    <h3 id="ns-lifecycle">Lifecycle</h3>
+    <p>The namespace is fixed once, when the template start tag is processed, and kept for the life of the template. For a later patch to the same name (for example a fresh <code>&lt;?marker&gt;</code> left by the previous patch), the namespace is resolved again from that marker&rsquo;s parent.</p>
+    <span class="citation">Source: <a href="https://html.spec.whatwg.org/multipage/scripting.html#prepare-content-patching" target="_blank" rel="noopener">HTML prepare content patching</a>; <a href="https://html.spec.whatwg.org/multipage/scripting.html#find-markers" target="_blank" rel="noopener">HTML find markers</a>; <a href="https://html.spec.whatwg.org/multipage/parsing.html#resolve-a-parser-context-namespace" target="_blank" rel="noopener">HTML resolve a parser context namespace</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8619214" target="_blank" rel="noopener">CL 8619214</a> (<code>patch.cc</code> <code>ResolveParserContextNamespace()</code>, <code>has_external_src</code>).</span>
+  </section>
+
+  <section>
+    <h2 id="foreign-parsing">Parsing template contents in SVG or MathML</h2>
+    <h3 id="parse-inputs">Inputs</h3>
+    <p>The tokens between <code>&lt;template for&gt;</code> and <code>&lt;/template&gt;</code>, with the template content namespace already resolved to SVG or MathML: start and end tags (including lowercase forms such as <code>clippath</code>), attributes, text and CDATA sections.</p>
+    <h3 id="parse-outputs">Outputs</h3>
+    <ul>
+      <li>The parser pushes the &ldquo;in body&rdquo; insertion mode instead of &ldquo;in template&rdquo; (<em>push a template insertion mode</em>), and the template&rsquo;s <em>parser namespace</em> becomes its content namespace, so the tree builder treats the contents as foreign content.</li>
+      <li>Start tags become SVG or MathML elements. SVG tag names are case-fixed (<code>clippath</code> &rarr; <code>clipPath</code>), SVG attributes are case-fixed (<code>viewbox</code> &rarr; <code>viewBox</code>), MathML attributes are case-fixed (<code>definitionurl</code> &rarr; <code>definitionURL</code>), and <code>xlink:href</code> lands in the XLink namespace.</li>
+      <li>Self-closing tags (<code>&lt;circle/&gt;</code>) close immediately, as in foreign content.</li>
+      <li><code>&lt;![CDATA[&hellip;]]&gt;</code> becomes text instead of a bogus comment.</li>
+      <li>Inside an HTML integration point in the patched content (for example <code>&lt;foreignObject&gt;</code>), parsing switches back to HTML as usual.</li>
+    </ul>
+    <h3 id="parse-errors">Errors</h3>
+    <p>Malformed foreign markup produces the usual parse errors, which are silent. A CDATA section in a template whose namespace is HTML is still the <code>cdata-in-html-content</code> parse error and becomes a comment.</p>
+    <h3 id="parse-context">Context</h3>
+    <p>In Chromium the template&rsquo;s parser namespace is read by tree construction and by the tokenizer&rsquo;s CDATA check (<code>HTMLStackItem</code> parser namespace). It is only set when <code>ForeignContentPatching</code> is enabled.</p>
+    <h3 id="parse-lifecycle">Lifecycle</h3>
+    <p>Nodes are inserted into the patch target as they are parsed, so a streamed response fills an SVG chart or a formula progressively. <code>&lt;/template&gt;</code> closes the patch and pops the template insertion mode.</p>
+    <span class="citation">Source: <a href="https://html.spec.whatwg.org/multipage/parsing.html#push-a-template-insertion-mode" target="_blank" rel="noopener">HTML push a template insertion mode</a>; <a href="https://html.spec.whatwg.org/multipage/parsing.html#parser-namespace" target="_blank" rel="noopener">HTML parser namespace</a>; <a href="https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign" target="_blank" rel="noopener">HTML rules for parsing tokens in foreign content</a>; <a href="https://github.com/WICG/declarative-partial-updates/blob/main/patching-explainer.md#patching-into-svg-and-mathml-foreign-content" target="_blank" rel="noopener">explainer SVG and MathML examples</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8619214" target="_blank" rel="noopener">CL 8619214</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="safety-boundaries">Safety boundaries</h2>
+    <h3 id="safety-inputs">Inputs</h3>
+    <p>The template element (and its <code>is</code> value), its patch target (refused if it is <code>annotation-xml</code> or a text integration point such as <code>mtext</code>) and the tokens inside it. The boundaries exist to stop namespace confusion and mutation XSS (mXSS): HTML raw-text elements such as <code>&lt;style&gt;</code> inserted under a foreign parent are inert at first but turn into live markup when the tree is serialized and parsed again (the reason for the interim block in CL 8859952).</p>
+    <h3 id="safety-outputs">Outputs</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="safety-caption">
+      <table class="doc-table rule-table">
+        <caption id="safety-caption">The five boundaries from whatwg/html PR #13389 and what the parser does</caption>
+        <thead><tr><th scope="col">Situation</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Customized built-in template: <code>&lt;template is="x-t" for="a"&gt;</code> where <code>x-t</code> is defined</th><td>Does not patch (any target, HTML included); inserted as a normal template. Stops script holding a reference to a mid-patch template with a foreign namespace.</td></tr>
+          <tr><th scope="row">Target is MathML <code>&lt;annotation-xml&gt;</code></th><td>Does not patch; template stays in the DOM, marker stays in place.</td></tr>
+          <tr><th scope="row">Target is a MathML text integration point (<code>&lt;mi&gt;</code>, <code>&lt;mo&gt;</code>, <code>&lt;mn&gt;</code>, <code>&lt;ms&gt;</code>, <code>&lt;mtext&gt;</code>)</th><td>Does not patch.</td></tr>
+          <tr><th scope="row">HTML breakout token inside a foreign template (<code>&lt;div&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;/p&gt;</code>, <code>&lt;/br&gt;</code>, <code>&lt;font color|face|size&gt;</code>, &hellip;)</th><td>Ignored, without popping open foreign elements, when the nearest open element that is in the HTML namespace or is an integration point is a template whose content namespace is not HTML.</td></tr>
+          <tr><th scope="row">Stray foreign end tag (<code>&lt;/svg&gt;</code>, <code>&lt;/div&gt;</code>)</th><td>End-tag recovery stops at the <code>&lt;template&gt;</code>; only <code>&lt;/template&gt;</code> closes it, so a patch cannot close outer elements.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 id="safety-errors">Errors</h3>
+    <p>Refusals are silent: no exception, no console error, whether the cause is a customized built-in template, an <code>annotation-xml</code> or <code>mtext</code> target, or (flag off) <code>IsAllowedPatchTarget()</code>. Detect a refused patch by checking that the <code>&lt;template for&gt;</code> element is still in the DOM, or that the marker&rsquo;s old placeholder content is still there.</p>
+    <h3 id="safety-context">Context</h3>
+    <p>The customized built-in check uses the template&rsquo;s custom element registry and its <code>is</code> value at parse time; an <code>is</code> value with no definition does not block patching. In Chromium every boundary is gated on <code>ForeignContentPatching</code>: with the flag off, non-HTML targets are refused outright by <code>IsAllowedPatchTarget()</code>.</p>
+    <h3 id="safety-lifecycle">Lifecycle</h3>
+    <p>The target checks run once, in <em>prepare content patching</em>. The token checks run for every token while the foreign template is open, and stop at <code>&lt;/template&gt;</code>.</p>
+    <span class="citation">Source: <a href="https://github.com/whatwg/html/pull/13389" target="_blank" rel="noopener">whatwg/html PR #13389</a> (prepare content patching steps; &ldquo;any other start tag&rdquo; and &ldquo;any other end tag&rdquo; in foreign content); <a href="https://github.com/WICG/declarative-partial-updates/blob/main/patching-explainer.md#patching-into-svg-and-mathml-foreign-content" target="_blank" rel="noopener">explainer &ldquo;Safety boundaries and restrictions&rdquo;</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8859952" target="_blank" rel="noopener">CL 8859952 (mXSS rationale)</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8619214" target="_blank" rel="noopener">CL 8619214</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="runtime-flag">The <code>ForeignContentPatching</code> flag and behaviour by Chrome version</h2>
+    <h3 id="flag-inputs">Inputs</h3>
+    <p>The Blink runtime feature <code>ForeignContentPatching</code> (experimental on main), also named as the Finch feature in ChromeStatus. Enable it with <code>--enable-blink-features=ForeignContentPatching</code> or <code>chrome://flags/#enable-experimental-web-platform-features</code>.</p>
+    <h3 id="flag-outputs">Outputs</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="versions-caption">
+      <table class="doc-table rule-table">
+        <caption id="versions-caption">What a marker inside <code>&lt;svg&gt;</code> or <code>&lt;math&gt;</code> receives, by Chrome version</caption>
+        <thead><tr><th scope="col">Chrome</th><th scope="col">SVG / MathML target</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">150&ndash;160</th><td>Patched, but every element is in the <strong>HTML namespace</strong>: nothing renders, <code>&lt;circle/&gt;</code> is not self-closing and swallows its siblings, <code>&lt;![CDATA[&hellip;]]&gt;</code> becomes a comment. Measured in Chrome 158.0.8127.88.</td></tr>
+          <tr><th scope="row">161</th><td>Refused by the <code>HTMLPatchingOnlyHTMLTarget</code> kill switch (CL 8859952): the template stays in the DOM and the placeholder stays.</td></tr>
+          <tr><th scope="row">162, flag off (default today)</th><td>Refused, as in 161 (<code>IsAllowedPatchTarget()</code>).</td></tr>
+          <tr><th scope="row">162, <code>ForeignContentPatching</code> on</th><td>Parsed in the target&rsquo;s namespace with the safety boundaries.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 id="flag-errors">Errors and compatibility risk</h3>
+    <p>Enabling <code>ForeignContentPatching</code> throws nothing. ChromeStatus rates the risk as low: the change is additive compared with the 161 refusal by <code>HTMLPatchingOnlyHTMLTarget</code>. The one subtraction is that customized built-in templates (<code>&lt;template is for&gt;</code>) stop patching even into HTML targets once the flag is on.</p>
+    <h3 id="flag-context">Context</h3>
+    <p>Desktop, Android and Android WebView (ChromeStatus 162 on all three). No origin trial.</p>
+    <h3 id="flag-lifecycle">Lifecycle</h3>
+    <p>Experimental on main (2026-12-20) &rarr; stable when it ships (target 162). Until then, code that must work across versions should keep a script fallback for SVG/MathML updates, or patch an HTML wrapper around the whole <code>&lt;svg&gt;</code> element (an HTML target works in every version that has <code>&lt;template for&gt;</code>).</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8619214" target="_blank" rel="noopener">CL 8619214</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8859952" target="_blank" rel="noopener">CL 8859952</a>; <a href="https://chromiumdash.appspot.com/fetch_milestones?mstone=161" target="_blank" rel="noopener">chromiumdash milestone 161 branch position</a>; <a href="https://chromestatus.com/api/v0/features/5150585446858752" target="_blank" rel="noopener">ChromeStatus API record</a>; 150&ndash;160 behaviour measured in headless Chrome 158.0.8127.88 on 2026-12-20.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/support-svg-and-mathml-template-for-patch-targets/start/"
+        title="Live example — patch a placeholder SVG bar chart" loading="lazy" width="100%" height="560"
+        style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live example: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/support-svg-and-mathml-template-for-patch-targets/start/" target="_blank" rel="noopener">patch a placeholder SVG bar chart</a>. The showcase files this feature under Chrome 161 (an earlier ChromeStatus listing); it is the same ChromeStatus feature. More concepts: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/support-svg-and-mathml-template-for-patch-targets/namespace-inspector/" target="_blank" rel="noopener">namespace inspector</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/support-svg-and-mathml-template-for-patch-targets/safety-boundaries/" target="_blank" rel="noopener">safety boundaries</a> and <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/support-svg-and-mathml-template-for-patch-targets/streamed-svg-chart/" target="_blank" rel="noopener">streamed SVG chart</a>.<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v161/support-svg-and-mathml-template-for-patch-targets/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; Support SVG and MathML &lt;template for&gt; patch targets</a></span></figcaption>
+    </figure>
+
+    <h3 id="example-svg">Patch an SVG chart (from the explainer)</h3>
+    <pre><code data-doc-test="html"><span class="hl-pun">&lt;</span><span class="hl-ty">svg</span> <span class="hl-attr">viewBox</span><span class="hl-pun">=</span><span class="hl-str">"0 0 100 100"</span><span class="hl-pun">&gt;</span>
+  <span class="hl-kw">&lt;?start name="chart-data"&gt;&lt;text&gt;Loading...&lt;/text&gt;&lt;?end&gt;
+&lt;/svg&gt;
+
+&lt;template for="chart-data"&gt; &lt;!-- template content namespace: SVG --&gt;
+  &lt;circle cx="10" cy="10" r="5" /&gt;
+  &lt;clippath id="clip"&gt;&lt;rect width="20" height="20" /&gt;&lt;/clippath&gt;
+  &lt;a xlink:href="#details"&gt;&lt;text&gt;&lt;![CDATA[x &lt; y]]&gt;&lt;/text&gt;&lt;/a&gt;
+&lt;/template&gt;
+&lt;!-- With ForeignContentPatching: circle, clipPath, a, text and rect are SVG elements,
+     xlink:href is in the XLink namespace, and the CDATA section is the text "x &lt; y". --&gt;</span></code></pre>
+
+    <h3 id="example-mathml">Patch a MathML formula</h3>
+    <pre><code data-doc-test="html"><span class="hl-pun">&lt;</span><span class="hl-ty">math</span><span class="hl-pun">&gt;</span>
+  <span class="hl-kw">&lt;?start name="formula"&gt;&lt;mtext&gt;Loading...&lt;/mtext&gt;&lt;?end&gt;
+&lt;/math&gt;
+
+&lt;template for="formula"&gt;
+  &lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;
+  &lt;csymbol definitionurl="http://example.com"&gt;f&lt;/csymbol&gt;
+&lt;/template&gt;
+&lt;!-- msup, mi, mn and csymbol are MathML elements; definitionurl becomes definitionURL. --&gt;
+&lt;!-- The marker's parent is &lt;math&gt;, so this works. A marker placed inside the &lt;mtext&gt;
+     would be refused: &lt;mtext&gt; is a MathML text integration point. --&gt;</span></code></pre>
+
+    <h3 id="example-detect">Check where a patch landed (works in every version)</h3>
+    <pre><code data-doc-test="js"><span class="hl-kw">function</span> patchNamespaces(markup, targetId) {
+  <span class="hl-kw">const</span> doc = <span class="hl-ty">Document</span>.parseHTMLUnsafe(markup);
+  <span class="hl-kw">const</span> target = doc.getElementById(targetId);
+  <span class="hl-kw">return</span> {
+    applied: doc.querySelector(<span class="hl-str">"template[for]"</span>) === <span class="hl-num">null</span>,
+    namespaces: [...target.children].map((el) =&gt; <span class="hl-str">`</span><span class="hl-pun">${</span>el.localName<span class="hl-pun">}</span><span class="hl-str">: </span><span class="hl-pun">${</span>el.namespaceURI<span class="hl-pun">}</span><span class="hl-str">`</span>),
+  };
+}
+
+patchNamespaces(
+  <span class="hl-str">'&lt;svg id="s"&gt;&lt;?marker name="a"&gt;&lt;/svg&gt;&lt;template for="a"&gt;&lt;circle r="1"/&gt;&lt;/template&gt;'</span>,
+  <span class="hl-str">"s"</span>,
+);
+<span class="hl-cm">// Chrome 150-160: { applied: true,  namespaces: ["circle: http://www.w3.org/1999/xhtml"] }</span>
+<span class="hl-cm">// Chrome 161/162 default: { applied: false, namespaces: [] }</span>
+<span class="hl-cm">// Chrome 162 + ForeignContentPatching: { applied: true, namespaces: ["circle: http://www.w3.org/2000/svg"] }</span></code></pre>
+    <p>The first result line was measured in headless Chrome 158 (2026-12-20). The other two are taken from CL 8619214 and the showcase&rsquo;s recorded 161 runs; they were not run locally.</p>
+    <span class="citation">Source: <a href="https://github.com/WICG/declarative-partial-updates/blob/main/patching-explainer.md#patching-into-svg-and-mathml-foreign-content" target="_blank" rel="noopener">explainer SVG and MathML examples</a>; <a href="https://html.spec.whatwg.org/multipage/scripting.html#prepare-content-patching" target="_blank" rel="noopener">HTML prepare content patching</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8619214" target="_blank" rel="noopener">CL 8619214</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+      <table class="doc-table compat-table">
+        <caption id="compat-caption">BCD 8.1.14 has no key for foreign-content patch targets, so the first row is interim data from ChromeStatus and the Chromium CLs (2026-12-20). The other rows are BCD support for <code>&lt;template for&gt;</code> itself.</caption>
+        <thead><tr><th scope="col">Behaviour / feature</th><th scope="col">Chrome / Chrome Android / WebView</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Safari / iOS</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">SVG / MathML patch targets parsed in their namespace</th><td>Interim: 162 target, flag only on main (HTML-namespace children in 150&ndash;160; refused in 161)</td><td>Follows Chromium (unknown release)</td><td>No (positive position)</td><td>No (positive position)</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/html/elements/template.json" target="_blank" rel="noopener"><code>html.elements.template.for</code></a></th><td>150 / 150 / 150</td><td>150</td><td>No</td><td>No / No</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/HTMLTemplateElement.json" target="_blank" rel="noopener"><code>api.HTMLTemplateElement.htmlFor</code></a></th><td>150 / 150 / 150</td><td>150</td><td>No</td><td>No / No</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Standards positions: <a href="https://github.com/mozilla/standards-positions/issues/1369" target="_blank" rel="noopener">mozilla/standards-positions #1369</a> and <a href="https://github.com/WebKit/standards-positions/issues/628" target="_blank" rel="noopener">WebKit/standards-positions #628</a> (both for <code>&lt;template for&gt;</code> generally, recorded as positive by ChromeStatus).</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/html/elements/template.json" target="_blank" rel="noopener">BCD html/elements/template.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/HTMLTemplateElement.json" target="_blank" rel="noopener">BCD api/HTMLTemplateElement.json</a>; <a href="https://api.webstatus.dev/v1/features/template-for" target="_blank" rel="noopener">webstatus.dev template-for</a>; <a href="https://chromestatus.com/feature/5150585446858752" target="_blank" rel="noopener">ChromeStatus 5150585446858752</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p>This is a parser change, and parser changes are where mutation XSS lives. The interim refusal in Chrome 161 exists because the 150&ndash;160 behaviour (HTML elements under SVG) could turn inert <code>&lt;style&gt;</code> or <code>&lt;xmp&gt;</code> text into live markup after a serialize-and-reparse round trip. The new behaviour parses patches in the right namespace and adds the <a href="#safety-boundaries">five boundaries</a> so a patch cannot break out of its template or be captured mid-patch by a customized built-in element. Sanitizers that allow <code>&lt;template&gt;</code> and processing instructions should treat <code>&lt;template for&gt;</code> inside SVG/MathML as able to create SVG/MathML elements. There is no new data exposure, network request or storage. ChromeStatus security and privacy reviews are &ldquo;Pending&rdquo;.</p>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8859952" target="_blank" rel="noopener">CL 8859952</a>; <a href="https://github.com/whatwg/html/pull/13389" target="_blank" rel="noopener">whatwg/html PR #13389</a>; <a href="https://chromestatus.com/api/v0/features/5150585446858752" target="_blank" rel="noopener">ChromeStatus API record (interop/compat risks, reviews)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="spec-caption">
+      <table class="doc-table">
+        <caption id="spec-caption">Specifications defining foreign-content patch targets</caption>
+        <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://html.spec.whatwg.org/multipage/" target="_blank" rel="noopener">HTML Living Standard</a></td><td><a href="https://html.spec.whatwg.org/multipage/scripting.html#template-content-namespace" target="_blank" rel="noopener">template content namespace</a> &middot; <a href="https://html.spec.whatwg.org/multipage/scripting.html#prepare-content-patching" target="_blank" rel="noopener">prepare content patching</a></td></tr>
+          <tr><td><a href="https://html.spec.whatwg.org/multipage/parsing.html" target="_blank" rel="noopener">HTML Living Standard &mdash; Parsing</a></td><td><a href="https://html.spec.whatwg.org/multipage/parsing.html#resolve-a-parser-context-namespace" target="_blank" rel="noopener">resolve a parser context namespace</a> &middot; <a href="https://html.spec.whatwg.org/multipage/parsing.html#push-a-template-insertion-mode" target="_blank" rel="noopener">push a template insertion mode</a> &middot; <a href="https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign" target="_blank" rel="noopener">parsing tokens in foreign content</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="/v150/out-of-order-streaming/">gendn Chrome 150 &mdash; Out of order streaming (<code>&lt;template for&gt;</code>)</a> and <a href="/v148/out-of-order-streaming/">Chrome 148</a></li>
+      <li><a href="/v150/parse-processing-instructions-in-html/">gendn Chrome 150 &mdash; Parse processing instructions in HTML</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/template" target="_blank" rel="noopener">MDN &mdash; <code>&lt;template&gt;</code> (out-of-order patching)</a></li>
+      <li><a href="https://github.com/WICG/declarative-partial-updates/blob/main/patching-explainer.md" target="_blank" rel="noopener">WICG declarative-partial-updates &mdash; patching explainer</a></li>
+      <li><a href="https://issues.chromium.org/issues/431374376" target="_blank" rel="noopener">Chromium issue 431374376</a></li>
+      <li><a href="https://chromestatus.com/feature/5150585446858752" target="_blank" rel="noopener">ChromeStatus &mdash; Support SVG and MathML &lt;template for&gt; patch targets (5150585446858752)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
