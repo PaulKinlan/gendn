@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLGraphBuilder, MLOperand and MLGraph — WebNN — Chrome 147 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .doc-table { margin: 1rem 0; font-size: 0.85rem; }
+    .doc-table th { background: var(--bg-stone); font-weight: 600; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    h1, h2, code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; }
+    pre code { overflow-wrap: normal; }
+    .table-wrap:focus-visible, pre:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .compat-table { min-width: 34rem; }
+    .compat-table caption { text-align: start; font-size: 0.8rem; padding: 0.4rem 0; color: var(--text-muted); }
+    .warn-block strong { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--text-charcoal); display: block; margin-bottom: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v147/">&larr; Chrome 147 reference</a> &middot; <a href="/v147/webnn/">WebNN overview</a> &middot; <a href="/features">All APIs</a></p>
+  <header class="lede-block">
+    <p class="eyebrow">v147 &middot; webnn &middot; interfaces</p>
+    <h1><code>MLGraphBuilder</code>, <code>MLOperand</code> and <code>MLGraph</code></h1>
+    <p class="lede">Declaring inputs and constants, compiling a graph, and the operand and graph types. The operator methods have their own page.</p>
+  </header>
+
+  <div class="warn-block warn-block--common" role="note" aria-label="Experimental feature notice">
+    <strong>Experimental &middot; origin trial</strong>
+    <p>WebNN is not enabled by default in any browser. In Chrome 147 it is available to registered origins through the desktop <code>WebMachineLearningNeuralNetwork</code> origin trial, or locally by enabling <code>chrome://flags/#web-machine-learning-neural-network</code>. This page documents the Chrome 147 surface (branch 7727 IDL) and notes where the current Editor&rsquo;s Draft differs. Feature-detect with <code>"ml" in navigator</code>.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul><li><a href="#constructor">MLGraphBuilder()</a></li><li><a href="#input">input()</a></li><li><a href="#constant">constant()</a></li><li><a href="#build">build()</a></li><li><a href="#mloperand">MLOperand</a></li><li><a href="#mlgraph">MLGraph</a></li><li><a href="#browser-compatibility">Browser compatibility</a></li><li><a href="#sources">Sources</a></li></ul>
+  </nav>
+  <p>WebNN reference pages: <a href="../ml/">navigator.ml &amp; createContext()</a> &middot; <a href="../mlcontext/">MLContext</a> &middot; <a href="../mltensor/">MLTensor</a> &middot; <strong>MLGraphBuilder, MLOperand, MLGraph</strong> &middot; <a href="../operators/">Operators</a>.</p>
+  <section>
+    <h2 id="constructor"><code>MLGraphBuilder()</code> constructor</h2>
+    <p><code>new MLGraphBuilder(context)</code> creates a builder that records operations for one graph on the given context.</p>
+    <h3 id="constructor-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="MLGraphBuilder constructor syntax" data-doc-test="idl"><code>[Exposed=(Window, Worker)]
+interface MLGraphBuilder {
+  constructor(MLContext context);
+};</code></pre>
+    <h3 id="constructor-parameters">Parameters</h3>
+    <p><code>context</code>: the <code>MLContext</code> the MLGraphBuilder graph will be compiled for and run on.</p>
+    <h3 id="constructor-return">Return value</h3>
+    <p>A new <code>MLGraphBuilder</code> that has not built anything yet.</p>
+    <h3 id="constructor-exceptions">Exceptions</h3>
+    <ul><li><code>new MLGraphBuilder()</code> throws <code>InvalidStateError</code> if the context is lost or the document is detached.</li><li>The spec also throws <code>SecurityError</code> when the <code>webnn</code> policy is not allowed.</li></ul>
+    <h3 id="constructor-context">Context and exposure</h3>
+    <p>MLGraphBuilder is a global constructor in windows and workers where WebNN is enabled; it needs an <code>MLContext</code>, which only secure contexts can obtain.</p>
+    <h3 id="constructor-lifecycle">Lifecycle</h3>
+    <p>An MLGraphBuilder builds exactly one graph: after <code>build()</code> every further call throws <code>InvalidStateError</code>. Create a new MLGraphBuilder per graph.</p>
+    <h3 id="constructor-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="MLGraphBuilder constructor example" data-doc-test="js-module"><code>const context = await navigator.ml.createContext();
+const builder = new MLGraphBuilder(context);</code></pre>
+    <h3 id="constructor-security">Security and privacy</h3>
+    <p>The spec calls MLGraphBuilder a data-definition API: it executes nothing, which keeps the attack surface in <code>dispatch()</code>.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.idl" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.cc" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>; <a href="https://webmachinelearning.github.io/webnn/#security" target="_blank" rel="noopener">WebNN &sect;Security considerations</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="input"><code>MLGraphBuilder.input()</code></h2>
+    <p><code>input()</code> declares a named graph input and returns its <code>MLOperand</code>.</p>
+    <h3 id="input-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="input() syntax" data-doc-test="idl"><code>MLOperand input(USVString name, MLOperandDescriptor desc);</code></pre>
+    <h3 id="input-parameters">Parameters</h3>
+    <ul><li><code>name</code>: a non-empty name, unique among this graph&rsquo;s inputs; it becomes the key in <code>dispatch()</code> inputs.</li><li><code>desc</code>: an <code>MLOperandDescriptor</code> with required <code>dataType</code> and <code>shape</code>.</li></ul>
+    <h3 id="input-return">Return value</h3>
+    <p>input() returns an <code>MLOperand</code> with the descriptor&rsquo;s <code>dataType</code> and <code>shape</code>.</p>
+    <h3 id="input-exceptions">Exceptions</h3>
+    <ul><li><code>InvalidStateError</code> if the builder has already built a graph (&ldquo;This MLGraphBuilder has already built a graph.&rdquo;) or its context is lost.</li><li><code>TypeError</code> for an empty or duplicate name, an invalid shape, or a data type the context does not support for inputs.</li></ul>
+    <h3 id="input-context">Context and exposure</h3>
+    <p>input() is a method of <code>MLGraphBuilder</code>.</p>
+    <h3 id="input-lifecycle">Lifecycle</h3>
+    <p>input() operands become graph inputs only if an output depends on them when <code>build()</code> runs.</p>
+    <h3 id="input-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="input() example" data-doc-test="js-module"><code>const x = builder.input("x", { dataType: "float32", shape: [1, 3, 224, 224] });</code></pre>
+    <h3 id="input-security">Security and privacy</h3>
+    <p>input() declares shapes only; no data is bound until <code>dispatch()</code>.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.idl" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.cc" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.cc</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_operand_descriptor.idl" target="_blank" rel="noopener">Chromium M147 ml_operand_descriptor.idl</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="constant"><code>MLGraphBuilder.constant()</code></h2>
+    <p><code>constant()</code> embeds fixed data, such as weights, into the graph. It has three overloads.</p>
+    <h3 id="constant-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="constant() syntax" data-doc-test="idl"><code>typedef (bigint or unrestricted double) MLNumber;
+
+MLOperand constant(MLOperandDescriptor desc, AllowSharedBufferSource buffer);
+MLOperand constant(MLTensor tensor);
+MLOperand constant(MLOperandDataType type, MLNumber value);</code></pre>
+    <h3 id="constant-parameters">Parameters</h3>
+    <ul><li><code>constant(desc, buffer)</code>: the buffer&rsquo;s byte length must equal the descriptor&rsquo;s; its view type must match <code>dataType</code> or be <code>Uint8Array</code> (Chrome 147 still accepts <code>Uint16Array</code> for <code>float16</code> with a deprecation warning).</li><li><code>constant(tensor)</code>: a tensor from <code>createConstantTensor()</code> on the same context.</li><li><code>constant(type, value)</code>: a scalar; the value is cast (and may be truncated) to <code>type</code>.</li></ul>
+    <h3 id="constant-return">Return value</h3>
+    <p>constant() returns an <code>MLOperand</code> holding the data (shape <code>[]</code> for the scalar overload).</p>
+    <h3 id="constant-exceptions">Exceptions</h3>
+    <ul><li><code>InvalidStateError</code> if the builder has already built a graph (&ldquo;This MLGraphBuilder has already built a graph.&rdquo;) or its context is lost.</li><li><code>TypeError</code> for a byte-length or view-type mismatch, an unsupported constant data type, or a tensor from another context or not created by <code>createConstantTensor()</code>.</li><li>Chrome 147 throws <code>InvalidStateError</code> for a destroyed constant tensor; the spec says <code>TypeError</code>.</li></ul>
+    <h3 id="constant-context">Context and exposure</h3>
+    <p>constant() is a method of <code>MLGraphBuilder</code>.</p>
+    <h3 id="constant-lifecycle">Lifecycle</h3>
+    <p>constant(desc, buffer) copies the bytes immediately, so the buffer can be reused. Weight preprocessing happens during <code>build()</code>.</p>
+    <h3 id="constant-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="constant() example" data-doc-test="js-module"><code>const w = builder.constant({ dataType: "float32", shape: [2, 2] }, new Float32Array([1, 0, 0, 1]));
+const half = builder.constant("float32", 0.5);</code></pre>
+    <h3 id="constant-security">Security and privacy</h3>
+    <p>constant() copies data so weights cannot be mutated during computation.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.idl" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.cc" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>; <a href="https://webmachinelearning.github.io/webnn/#security" target="_blank" rel="noopener">WebNN &sect;Security considerations</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="build"><code>MLGraphBuilder.build()</code></h2>
+    <p><code>build()</code> compiles everything the named outputs depend on into an <code>MLGraph</code>.</p>
+    <h3 id="build-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="build() syntax" data-doc-test="idl"><code>typedef record&lt;USVString, MLOperand&gt; MLNamedOperands;
+
+Promise&lt;MLGraph&gt; build(MLNamedOperands outputs);</code></pre>
+    <h3 id="build-parameters">Parameters</h3>
+    <p><code>outputs</code>: a non-empty object mapping output names to operands from this builder. An output may not be an input or constant operand (wrap it in <code>identity()</code>), and its data type must be supported for outputs.</p>
+    <h3 id="build-return">Return value</h3>
+    <p>build() returns a <code>Promise</code> that fulfils with an <code>MLGraph</code> whose input names and output names fix the keys used by <code>dispatch()</code>.</p>
+    <h3 id="build-exceptions">Exceptions</h3>
+    <ul><li><code>InvalidStateError</code> if the builder has already built a graph (&ldquo;This MLGraphBuilder has already built a graph.&rdquo;) or its context is lost.</li><li><code>TypeError</code> for empty outputs or names, operands from another builder, input/constant operands as outputs, or unsupported output data types.</li><li>Rejection with <code>OperationError</code> (spec) if platform compilation fails, and <code>InvalidStateError</code> if the context is lost meanwhile.</li></ul>
+    <h3 id="build-context">Context and exposure</h3>
+    <p>build() is a method of <code>MLGraphBuilder</code>.</p>
+    <h3 id="build-lifecycle">Lifecycle</h3>
+    <p>build() marks the builder as built immediately, then compiles on the context timeline. Compilation is the slow step: build once and dispatch many times.</p>
+    <h3 id="build-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="build() example" data-doc-test="js-module"><code>const y = builder.relu(builder.add(x, builder.constant("float32", 1)));
+const graph = await builder.build({ y });</code></pre>
+    <h3 id="build-security">Security and privacy</h3>
+    <p>build() converts the graph into a platform format inside the browser; script cannot supply native code.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.idl" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.cc" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="mloperand"><code>MLOperand</code> and <code>MLOperandDescriptor</code></h2>
+    <p>An <code>MLOperand</code> is a symbolic node in a graph under construction; <code>MLOperandDescriptor</code> describes its element type and shape.</p>
+    <h3 id="mloperand-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="MLOperand syntax" data-doc-test="idl"><code>enum MLOperandDataType { "float32", "float16", "int32", "uint32", "int64",
+  "uint64", "int8", "uint8", "int4", "uint4" };
+
+dictionary MLOperandDescriptor {
+  required MLOperandDataType dataType;
+  required sequence&lt;[EnforceRange] unsigned long&gt; shape;
+};
+
+[Exposed=(Window, Worker)]
+interface MLOperand {
+  readonly attribute MLOperandDataType dataType;
+  readonly attribute FrozenArray&lt;unsigned long&gt; shape;
+};</code></pre>
+    <h3 id="mloperand-parameters">Parameters</h3>
+    <p>MLOperand has no constructor; builder methods create operands. In an MLOperandDescriptor, <code>shape</code> is the list of dimensions (empty for a scalar). Chrome 147&rsquo;s data types include <code>int4</code>/<code>uint4</code>; the current Editor&rsquo;s Draft lists <code>bfloat16</code> and <code>float8e4m3</code> instead.</p>
+    <h3 id="mloperand-return">Return value</h3>
+    <p>MLOperand <code>dataType</code> and <code>shape</code> report the inferred output type and dimensions of the operation that produced the operand, which is how you size output tensors.</p>
+    <h3 id="mloperand-exceptions">Exceptions</h3>
+    <p>MLOperand getters do not throw. Passing an MLOperand to a different builder throws <code>TypeError</code>.</p>
+    <h3 id="mloperand-context">Context and exposure</h3>
+    <p>MLOperand is exposed in windows and workers with WebNN enabled and is only meaningful with its own builder.</p>
+    <h3 id="mloperand-lifecycle">Lifecycle</h3>
+    <p>MLOperand objects carry no data and are discarded after <code>build()</code>.</p>
+    <h3 id="mloperand-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="MLOperand example" data-doc-test="js-module"><code>const a = builder.input("a", { dataType: "float32", shape: [2, 3] });
+const b = builder.input("b", { dataType: "float32", shape: [3, 4] });
+const c = builder.matmul(a, b);
+console.log(c.dataType, c.shape); // "float32" [2, 4]</code></pre>
+    <h3 id="mloperand-security">Security and privacy</h3>
+    <p>MLOperand is metadata only and exposes no device information.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_operand.idl" target="_blank" rel="noopener">Chromium M147 ml_operand.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_operand_descriptor.idl" target="_blank" rel="noopener">Chromium M147 ml_operand_descriptor.idl</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="mlgraph"><code>MLGraph</code></h2>
+    <p>An <code>MLGraph</code> is the immutable compiled graph returned by <code>build()</code>.</p>
+    <h3 id="mlgraph-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="MLGraph syntax" data-doc-test="idl"><code>[Exposed=(Window, Worker)]
+interface MLGraph {
+  readonly attribute FrozenArray&lt;MLDeviceType&gt; devices;
+  undefined destroy();
+};</code></pre>
+    <h3 id="mlgraph-parameters">Parameters</h3>
+    <p>MLGraph has no constructor and its <code>destroy()</code> takes no parameters.</p>
+    <h3 id="mlgraph-return">Return value</h3>
+    <p>MLGraph <code>devices</code> (Chrome 147) lists the <code>MLDeviceType</code> values the compiled graph runs on; the spec treats this as a proposed extension (<a href="https://github.com/webmachinelearning/webnn/issues/836" target="_blank" rel="noopener">issue #836</a>) and its current IDL has only <code>destroy()</code>, which returns <code>undefined</code>.</p>
+    <h3 id="mlgraph-exceptions">Exceptions</h3>
+    <p>MLGraph members do not throw. Dispatching a destroyed MLGraph throws <code>InvalidStateError</code>.</p>
+    <h3 id="mlgraph-context">Context and exposure</h3>
+    <p>An MLGraph can only be dispatched on the context that built it.</p>
+    <h3 id="mlgraph-lifecycle">Lifecycle</h3>
+    <p>An MLGraph stays valid until <code>destroy()</code> (idempotent) or context loss; already queued dispatches complete first.</p>
+    <h3 id="mlgraph-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="MLGraph example" data-doc-test="js-module"><code>const graph = await builder.build({ y });
+console.log(graph.devices); // e.g. ["gpu"] in Chrome 147
+graph.destroy();</code></pre>
+    <h3 id="mlgraph-security">Security and privacy</h3>
+    <p>The spec flags MLGraph <code>devices</code> as under privacy investigation because it reveals the selected device class.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph.idl" target="_blank" rel="noopener">Chromium M147 ml_graph.idl</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>; <a href="https://webmachinelearning.github.io/webnn/#privacy" target="_blank" rel="noopener">WebNN &sect;Privacy considerations</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+<table class="doc-table compat-table">
+<caption id="compat-caption">Per-version support from BCD 8.1.14 (published 2026-12-17); every entry is marked experimental</caption>
+<thead><tr><th scope="col">Member</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Safari</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>MLGraphBuilder()</code></th><td>112 (flag)</td><td>112 (flag)</td><td>112 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>input()</code></th><td>116 (flag)</td><td>116 (flag)</td><td>116 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>constant()</code></th><td>112 (flag)</td><td>112 (flag)</td><td>112 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>build()</code></th><td>112 (flag)</td><td>112 (flag)</td><td>112 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>MLOperand.dataType</code></th><td>126 (flag)</td><td>126 (flag)</td><td>126 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>MLOperand.shape</code></th><td>126 (flag)</td><td>126 (flag)</td><td>126 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>MLGraph</code></th><td>112 (flag)</td><td>112 (flag)</td><td>112 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>MLGraph.destroy()</code></th><td>130 (flag)</td><td>130 (flag)</td><td>130 (flag)</td><td>No</td><td>No</td></tr>
+</tbody>
+</table>
+</div>
+    <p>&ldquo;(flag)&rdquo; means BCD records the member behind the <code>#web-machine-learning-neural-network</code> preference. BCD does not record origin trials: ChromeStatus lists a desktop WebNN origin trial (<code>WebMachineLearningNeuralNetwork</code>) starting in Chrome 147, with no Android milestone and no end milestone recorded. No browser ships WebNN enabled by default (webstatus.dev: Baseline limited, no shipped implementations).</p>
+    <span class="citation">Source: <a href="https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json" target="_blank" rel="noopener">BCD 8.1.14 data.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/ML.json" target="_blank" rel="noopener">BCD api/ML.json</a> and sibling api/ML*.json files; <a href="https://chromestatus.com/feature/5176273954144256" target="_blank" rel="noopener">ChromeStatus 5176273954144256</a> (<a href="https://chromestatus.com/api/v0/features/5176273954144256" target="_blank" rel="noopener">API record</a>); <a href="https://api.webstatus.dev/v1/features/webnn" target="_blank" rel="noopener">webstatus.dev webnn</a> (all read 2026-12-20).</span>
+  </section>
+
+  <section>
+    <h2 id="sources">Sources</h2>
+    <ul>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.idl" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.idl</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.cc" target="_blank" rel="noopener">Chromium M147 ml_graph_builder.cc</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_operand.idl" target="_blank" rel="noopener">Chromium M147 ml_operand.idl</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_operand_descriptor.idl" target="_blank" rel="noopener">Chromium M147 ml_operand_descriptor.idl</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_graph.idl" target="_blank" rel="noopener">Chromium M147 ml_graph.idl</a></li>
+      <li><a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a></li>
+      <li><a href="https://webmachinelearning.github.io/webnn/#security" target="_blank" rel="noopener">WebNN &sect;Security considerations</a></li>
+      <li><a href="https://webmachinelearning.github.io/webnn/#privacy" target="_blank" rel="noopener">WebNN &sect;Privacy considerations</a></li>
+      <li><a href="https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json" target="_blank" rel="noopener">BCD 8.1.14 data.json</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>

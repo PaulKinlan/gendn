@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CSS update: decoupling of Width and Style properties — Chrome 147 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
   <link rel="stylesheet" href="/public/styles.css">
   <style>
     h1, .lede { overflow-wrap: anywhere; }
@@ -21,33 +22,57 @@
     .doc-table tr:last-child td { border-bottom: none; }
     .doc-table code { background: transparent; border: none; padding: 0; }
     blockquote.spec-quote { border-left: 4px solid var(--border-black); margin: 1rem 0; padding: 0.4rem 1rem; background: var(--bg-stone); font-style: italic; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    /* BCD compat table: 8 columns scroll inside the focusable .table-wrap region
+       rather than crushing; wrap at word boundaries, not mid-identifier. */
+    .table-wrap > .doc-table.compat-table { min-width: 46rem; table-layout: auto; }
+    .compat-table th, .compat-table td, .compat-table a, .compat-table code { overflow-wrap: normal; }
+    .compat-table code { white-space: nowrap; }
+    .compat-table tbody th { font-weight: 600; }
+    .table-wrap > .doc-table:not(:has(thead)) th { min-width: 8rem; overflow-wrap: normal; }
+    /* Tables with column headers scroll inside their region instead of crushing to one letter per line at 360px. */
+    .table-wrap > .doc-table:has(thead) { min-width: 34rem; }
   </style>
 </head>
 <body>
 <main>
-  <p class="crumbs"><a href="/v147/">&larr; Chrome 147 reference</a></p>
+  <p class="crumbs"><a href="/v147/">&larr; Chrome 147 reference</a> &middot; <a href="/features">All APIs</a></p>
 
   <header class="lede-block">
     <p class="eyebrow">v147 · css · interop fix</p>
     <h1>CSS update: decoupling of Width and Style properties</h1>
 
-    <div class="baseline-banner" role="note" aria-label="Baseline status">
-      <p class="baseline-status">Limited availability</p>
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Interop behavior change &mdash; no Baseline status of its own; the underlying properties are Baseline Widely available</p>
       <ul class="baseline-browsers">
         <li>Chrome &middot; decoupled in 147</li>
-        <li>Firefox &middot; border/outline earlier; <code>column-rule</code> in 147</li>
-        <li>Safari &middot; border/outline earlier; <code>column-rule</code> fix in WebKit</li>
+        <li>Firefox &middot; border/outline earlier; <code>column-rule-width</code> in 147</li>
+        <li>Safari &middot; border/outline earlier; <code>column-rule-width</code> fixed in WebKit (release not recorded)</li>
         <li class="limited">Edge &middot; no independent record</li>
       </ul>
-      <p>This behavior change carries no Baseline badge: webstatus.dev has no web-feature tracking the width/style decoupling (queries for <code>border-width</code>, <code>outline-width</code> and <code>column-rule</code> on 2026-10-04 return none). The underlying properties are themselves Baseline Widely available via the <a href="https://webstatus.dev/features/borders" target="_blank" rel="noopener"><code>borders</code></a> and <a href="https://webstatus.dev/features/outlines" target="_blank" rel="noopener"><code>outlines</code></a> web-features. Per-engine status above is from the <a href="https://chromestatus.com/api/v0/features/5133099851317248" target="_blank" rel="noopener">ChromeStatus API record</a> (&ldquo;aligns Chrome with Firefox and WebKit, which have already implemented this behavior&rdquo;), <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1998285" target="_blank" rel="noopener">Firefox bug 1998285</a> (RESOLVED FIXED, target 147 Branch) and <a href="https://bugs.webkit.org/show_bug.cgi?id=304940" target="_blank" rel="noopener">WebKit bug 304940</a> (RESOLVED FIXED). See the <a href="#compatibility">full table</a>.</p>
+      <p>This behavior change carries no Baseline badge: webstatus.dev has no web-feature tracking the width/style decoupling (queries for <code>border-width</code>, <code>outline</code> and <code>column-rule</code> re-run on 2026-12-20 return only unrelated features). The underlying properties are themselves Baseline Widely available via the <a href="https://webstatus.dev/features/borders" target="_blank" rel="noopener"><code>borders</code></a> (<a href="https://api.webstatus.dev/v1/features/borders" target="_blank" rel="noopener">API</a>, widely since 2018-01-29), <a href="https://webstatus.dev/features/outlines" target="_blank" rel="noopener"><code>outlines</code></a> (<a href="https://api.webstatus.dev/v1/features/outlines" target="_blank" rel="noopener">API</a>, widely since 2019-10-05) and <a href="https://webstatus.dev/features/multi-column" target="_blank" rel="noopener"><code>multi-column</code></a> (<a href="https://api.webstatus.dev/v1/features/multi-column" target="_blank" rel="noopener">API</a>, widely since 2019-09-07) web-features (re-checked 2026-12-20). Per-engine status above is from the <a href="https://chromestatus.com/api/v0/features/5133099851317248" target="_blank" rel="noopener">ChromeStatus API record</a> (&ldquo;aligns Chrome with Firefox and WebKit, which have already implemented this behavior&rdquo;), <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1998285" target="_blank" rel="noopener">Firefox bug 1998285</a> (RESOLVED FIXED, target 147 Branch, <code>status-firefox147: fixed</code>) and <a href="https://bugs.webkit.org/show_bug.cgi?id=304940" target="_blank" rel="noopener">WebKit bug 304940</a> (RESOLVED FIXED), both re-read 2026-12-20. See <a href="#compatibility">Browser compatibility</a>.</p>
     </div>
 
     <p class="lede">Chrome 147 aligns with Firefox and Safari: the computed values of <code>border-width</code>, <code>outline-width</code>, and <code>column-rule-width</code> are now independent of their corresponding <code>*-style</code> properties. Previously Chrome forced the computed width to <code>0px</code> when style was <code>none</code> or <code>hidden</code>; now the author-specified width is always preserved in the computed value, and for <code>outline-width</code> and <code>column-rule-width</code> it is also what <code>getComputedStyle()</code> returns. <code>border-width</code> still <em>resolves</em> to the used value &mdash; <code>0px</code> when no border is painted.</p>
   </header>
 
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#what-changed">What changed</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#why-it-matters">Why it matters</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#compatibility">Browser compatibility</a></li>
+      <li><a href="#quick-reference">Quick reference</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+      <li><a href="#see-also">See also</a></li>
+    </ul>
+  </nav>
+
   <section>
     <h2 id="what-changed">what changed</h2>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="What changed table">
     <table class="doc-table">
       <thead><tr><th>Property</th><th>Before Chrome 147</th><th>Chrome 147+</th></tr></thead>
       <tr>
@@ -147,31 +172,38 @@ cs.borderWidth;    <span class="hl-cm">// "0px" while border-style is none (unch
 
   <section>
     <h2 id="compatibility">browser compatibility</h2>
-    <p><strong>The decoupling change itself is not yet recorded in BCD</strong>: <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/border-width.json" target="_blank" rel="noopener"><code>css/properties/border-width.json</code></a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/outline-width.json" target="_blank" rel="noopener"><code>outline-width.json</code></a> and <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/column-rule-width.json" target="_blank" rel="noopener"><code>column-rule-width.json</code></a> carry no note about it (raw JSON verified 2026-10-04). Interim data for the behavior change, labelled as such, from ChromeStatus and the vendor trackers:</p>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+    <table class="doc-table compat-table">
+      <caption id="compat-caption">Per-version support from BCD 8.1.14 (published 2026-12-17, checked 2026-12-20). BCD has no key or note for the width/style decoupling, so the first row is interim data from ChromeStatus and the vendor bug trackers, labelled as such. The other rows show when each property shipped, not the decoupled computed value.</caption>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Firefox Android</th><th scope="col">Safari</th><th scope="col">Safari iOS</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Width/style decoupling &mdash; <a href="https://chromestatus.com/api/v0/features/5133099851317248" target="_blank" rel="noopener">ChromeStatus</a>, interim</th><td>147</td><td>147</td><td>Not recorded</td><td>border/outline: earlier (release not recorded); <code>column-rule-width</code>: 147 (<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1998285" target="_blank" rel="noopener">bug 1998285</a>)</td><td>Same as Firefox (not separately recorded)</td><td>border/outline: earlier (release not recorded); <code>column-rule-width</code>: fixed in WebKit, release not recorded (<a href="https://bugs.webkit.org/show_bug.cgi?id=304940" target="_blank" rel="noopener">bug 304940</a>)</td><td>Same as Safari (not separately recorded)</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/border-width.json" target="_blank" rel="noopener"><code>border-width</code></a></th><td>1</td><td>18</td><td>12</td><td>1</td><td>4</td><td>1</td><td>3</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/outline-width.json" target="_blank" rel="noopener"><code>outline-width</code></a></th><td>1</td><td>18</td><td>12</td><td>1.5 (<code>-moz-</code> 1&ndash;3.5)</td><td>4</td><td>1.2</td><td>1</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/column-rule-width.json" target="_blank" rel="noopener"><code>column-rule-width</code></a></th><td>50 (<code>-webkit-</code> 1)</td><td>50 (<code>-webkit-</code> 18)</td><td>12 (<code>-webkit-</code> 12)</td><td>52 (<code>-moz-</code> 3.5&ndash;73, removed in 74)</td><td>52 (<code>-moz-</code> 4)</td><td>9 (<code>-webkit-</code> 3)</td><td>9 (<code>-webkit-</code> 1)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>BCD also has <code>thin</code>/<code>medium</code>/<code>thick</code> keyword subfeatures for each property, all supported from each browser&rsquo;s first version. Chrome&rsquo;s decoupling ships on desktop, Android and WebView in 147, per the <a href="https://chromestatus.com/api/v0/features/5133099851317248" target="_blank" rel="noopener">ChromeStatus API record</a> (&ldquo;Enabled by default&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=147" target="_blank" rel="noopener">milestone=147 listing</a>, re-read 2026-12-20). There is no feature flag to detect; if you need to know which behaviour you get, compare <code>getComputedStyle(el).outlineWidth</code> on an element with <code>outline-style: none</code> and a non-zero width.</p>
+    <p>Notes kept from the earlier version of this page (vendor evidence for the behaviour change):</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="decoupling-caption">
     <table class="doc-table">
-      <thead><tr><th>Browser</th><th>Width/style decoupling</th><th>Evidence (interim, not BCD)</th></tr></thead>
+      <caption id="decoupling-caption">Width/style decoupling by engine (interim, not BCD; first verified 2026-10-04, bugs re-read 2026-12-20)</caption>
+      <thead><tr><th scope="col">Browser</th><th scope="col">Width/style decoupling</th><th scope="col">Evidence</th></tr></thead>
+      <tbody>
       <tr><td>Chrome</td><td><strong>147</strong> (desktop, Android, WebView)</td><td><a href="https://chromestatus.com/api/v0/features/5133099851317248" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://issues.chromium.org/issues/393631108" target="_blank" rel="noopener">crbug 393631108</a></td></tr>
-      <tr><td>Edge</td><td>No independent record</td><td>Chromium-derived; no Edge-specific signal found (2026-10-04)</td></tr>
+      <tr><td>Edge</td><td>No independent record</td><td>Chromium-derived; no Edge-specific signal found</td></tr>
       <tr><td>Firefox</td><td>border/outline: earlier; <code>column-rule-width</code>: <strong>147</strong></td><td>ChromeStatus: &ldquo;Firefox &hellip; already implemented this behavior&rdquo;; <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1998285" target="_blank" rel="noopener">bug 1998285</a> RESOLVED FIXED, target 147 Branch</td></tr>
       <tr><td>Safari</td><td>border/outline: earlier; <code>column-rule-width</code>: fixed in WebKit, release not recorded</td><td>ChromeStatus: &ldquo;WebKit &hellip; already implemented this behavior&rdquo;; <a href="https://bugs.webkit.org/show_bug.cgi?id=304940" target="_blank" rel="noopener">WebKit bug 304940</a> RESOLVED FIXED</td></tr>
+      </tbody>
     </table>
     </div>
-    <p>Per-version support for the three properties themselves, from BCD (verified 2026-10-04):</p>
-    <div class="table-wrap">
-    <table class="doc-table">
-      <thead><tr><th>Property</th><th>Chrome</th><th>Edge</th><th>Firefox</th><th>Safari</th></tr></thead>
-      <tr><td><code>border-width</code></td><td>1</td><td>12</td><td>1</td><td>1</td></tr>
-      <tr><td><code>outline-width</code></td><td>1</td><td>12</td><td>1.5</td><td>1.2</td></tr>
-      <tr><td><code>column-rule-width</code></td><td>50 (<code>-webkit-</code> since 1)</td><td>12</td><td>52 (<code>-moz-</code> 3.5&ndash;74)</td><td>9 (<code>-webkit-</code> since 3)</td></tr>
-    </table>
-    </div>
-    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/border-width.json" target="_blank" rel="noopener">BCD border-width.json</a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/outline-width.json" target="_blank" rel="noopener">outline-width.json</a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/column-rule-width.json" target="_blank" rel="noopener">column-rule-width.json</a>; <a href="https://chromestatus.com/api/v0/features/5133099851317248" target="_blank" rel="noopener">ChromeStatus API record</a>.</span>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/border-width.json" target="_blank" rel="noopener">BCD border-width.json</a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/outline-width.json" target="_blank" rel="noopener">BCD outline-width.json</a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/column-rule-width.json" target="_blank" rel="noopener">BCD column-rule-width.json</a> (BCD 8.1.14, via the <a href="https://unpkg.com/@mdn/browser-compat-data/data.json" target="_blank" rel="noopener">published data.json</a>); <a href="https://chromestatus.com/api/v0/features/5133099851317248" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1998285" target="_blank" rel="noopener">Mozilla bug 1998285</a>; <a href="https://bugs.webkit.org/show_bug.cgi?id=304940" target="_blank" rel="noopener">WebKit bug 304940</a>. Checked 2026-12-20.</span>
   </section>
 
   <section>
     <h2 id="quick-reference">quick reference</h2>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Quick reference table">
     <table class="doc-table">
       <tr><th>Affected properties</th><td><code>border-width</code> · <code>outline-width</code> · <code>column-rule-width</code></td></tr>
       <tr><th>Interop</th><td>Now matches Firefox and Safari behaviour</td></tr>
@@ -186,7 +218,7 @@ cs.borderWidth;    <span class="hl-cm">// "0px" while border-style is none (unch
 
   <section>
     <h2 id="specifications">specifications</h2>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Specifications table">
     <table class="doc-table">
       <thead><tr><th>Specification</th><th>Section</th></tr></thead>
       <tr><td><a href="https://drafts.csswg.org/css-backgrounds-3/#the-border-width" target="_blank" rel="noopener">CSS Backgrounds and Borders Module Level 3</a></td><td>&sect;3.3 Line Thickness: the <code>border-width</code> properties</td></tr>

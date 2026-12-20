@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLTensor — WebNN — Chrome 147 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .doc-table { margin: 1rem 0; font-size: 0.85rem; }
+    .doc-table th { background: var(--bg-stone); font-weight: 600; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    h1, h2, code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; }
+    pre code { overflow-wrap: normal; }
+    .table-wrap:focus-visible, pre:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .compat-table { min-width: 34rem; }
+    .compat-table caption { text-align: start; font-size: 0.8rem; padding: 0.4rem 0; color: var(--text-muted); }
+    .warn-block strong { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--text-charcoal); display: block; margin-bottom: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v147/">&larr; Chrome 147 reference</a> &middot; <a href="/v147/webnn/">WebNN overview</a> &middot; <a href="/features">All APIs</a></p>
+  <header class="lede-block">
+    <p class="eyebrow">v147 &middot; webnn &middot; interface</p>
+    <h1><code>MLTensor</code></h1>
+    <p class="lede">The device-side tensor type used for graph inputs, outputs and shared constants.</p>
+  </header>
+
+  <div class="warn-block warn-block--common" role="note" aria-label="Experimental feature notice">
+    <strong>Experimental &middot; origin trial</strong>
+    <p>WebNN is not enabled by default in any browser. In Chrome 147 it is available to registered origins through the desktop <code>WebMachineLearningNeuralNetwork</code> origin trial, or locally by enabling <code>chrome://flags/#web-machine-learning-neural-network</code>. This page documents the Chrome 147 surface (branch 7727 IDL) and notes where the current Editor&rsquo;s Draft differs. Feature-detect with <code>"ml" in navigator</code>.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul><li><a href="#mltensor">MLTensor</a></li><li><a href="#browser-compatibility">Browser compatibility</a></li><li><a href="#sources">Sources</a></li></ul>
+  </nav>
+  <p>WebNN reference pages: <a href="../ml/">navigator.ml &amp; createContext()</a> &middot; <a href="../mlcontext/">MLContext</a> &middot; <strong>MLTensor</strong> &middot; <a href="../mlgraphbuilder/">MLGraphBuilder, MLOperand, MLGraph</a> &middot; <a href="../operators/">Operators</a>.</p>
+  <section>
+    <h2 id="mltensor"><code>MLTensor</code></h2>
+    <p>An <code>MLTensor</code> is an opaque, device-side buffer owned by one <code>MLContext</code>. Script never touches its memory directly: it uses <code>writeTensor()</code>, <code>readTensor()</code> and <code>dispatch()</code>.</p>
+    <h3 id="mltensor-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="MLTensor syntax" data-doc-test="idl"><code>[Exposed=(Window, Worker)]
+interface MLTensor {
+  readonly attribute MLOperandDataType dataType;
+  readonly attribute FrozenArray&lt;unsigned long&gt; shape;
+  readonly attribute GPUDevice? gpuDevice;
+  readonly attribute boolean readable;
+  readonly attribute boolean writable;
+  readonly attribute boolean constant;
+  undefined destroy();
+};</code></pre>
+    <h3 id="mltensor-parameters">Parameters</h3>
+    <p>MLTensor has no constructor; create one with <code>createTensor()</code>, <code>createConstantTensor()</code> or <code>createExportableTensor()</code>. Its attributes reflect the descriptor used.</p>
+    <h3 id="mltensor-return">Return value</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="MLTensor attributes"><table class="doc-table"><thead><tr><th scope="col">MLTensor member</th><th scope="col">Value</th></tr></thead><tbody>
+<tr><td><code>dataType</code></td><td>The <code>MLOperandDataType</code> of every element.</td></tr>
+<tr><td><code>shape</code></td><td>Frozen array of dimensions; empty for a scalar.</td></tr>
+<tr><td><code>gpuDevice</code></td><td>The export target <code>GPUDevice</code>, or <code>null</code>. Chrome 147 only; not in the current Editor&rsquo;s Draft.</td></tr>
+<tr><td><code>readable</code> / <code>writable</code></td><td>Whether <code>readTensor()</code> / <code>writeTensor()</code> are allowed.</td></tr>
+<tr><td><code>constant</code></td><td><code>true</code> for tensors from <code>createConstantTensor()</code>.</td></tr>
+<tr><td><code>destroy()</code></td><td>Returns <code>undefined</code>; releases the memory.</td></tr>
+</tbody></table></div>
+    <h3 id="mltensor-exceptions">Exceptions</h3>
+    <p>MLTensor attribute getters and <code>destroy()</code> do not throw. Using a destroyed MLTensor in <code>dispatch()</code>, <code>readTensor()</code> or <code>writeTensor()</code> fails with <code>TypeError</code>, and pending reads reject with <code>InvalidStateError</code>.</p>
+    <h3 id="mltensor-context">Context and exposure</h3>
+    <p>MLTensor is exposed in windows and workers where WebNN is enabled; an instance only works with the context that created it.</p>
+    <h3 id="mltensor-lifecycle">Lifecycle</h3>
+    <p>An MLTensor is usable from creation until <code>destroy()</code> (idempotent) or context loss. While exported with <code>exportToGPU()</code> it is unavailable to WebNN until the <code>GPUBuffer</code> is destroyed.</p>
+    <h3 id="mltensor-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="MLTensor example" data-doc-test="js-module"><code>const t = await context.createTensor({ dataType: "int32", shape: [2, 3], writable: true });
+console.log(t.dataType, t.shape, t.writable, t.readable, t.constant);
+// "int32" [2, 3] true false false
+t.destroy();</code></pre>
+    <h3 id="mltensor-security">Security and privacy</h3>
+    <p>MLTensor memory starts zeroed and is reachable only through its own context, so it cannot leak data between contexts or origins.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_tensor.idl" target="_blank" rel="noopener">Chromium M147 ml_tensor.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_tensor_descriptor.idl" target="_blank" rel="noopener">Chromium M147 ml_tensor_descriptor.idl</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+<table class="doc-table compat-table">
+<caption id="compat-caption">Per-version support from BCD 8.1.14 (published 2026-12-17); every entry is marked experimental</caption>
+<thead><tr><th scope="col">Member</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Safari</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>MLTensor</code></th><td>130 (flag)</td><td>130 (flag)</td><td>130 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>dataType</code></th><td>130 (flag)</td><td>130 (flag)</td><td>130 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>shape</code></th><td>130 (flag)</td><td>130 (flag)</td><td>130 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>readable</code></th><td>132 (flag)</td><td>132 (flag)</td><td>132 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>writable</code></th><td>132 (flag)</td><td>132 (flag)</td><td>132 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>constant</code></th><td>138 (flag)</td><td>138 (flag)</td><td>138 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>destroy()</code></th><td>130 (flag)</td><td>130 (flag)</td><td>130 (flag)</td><td>No</td><td>No</td></tr>
+</tbody>
+</table>
+</div>
+    <p>&ldquo;(flag)&rdquo; means BCD records the member behind the <code>#web-machine-learning-neural-network</code> preference. BCD does not record origin trials: ChromeStatus lists a desktop WebNN origin trial (<code>WebMachineLearningNeuralNetwork</code>) starting in Chrome 147, with no Android milestone and no end milestone recorded. No browser ships WebNN enabled by default (webstatus.dev: Baseline limited, no shipped implementations).</p>
+    <span class="citation">Source: <a href="https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json" target="_blank" rel="noopener">BCD 8.1.14 data.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/ML.json" target="_blank" rel="noopener">BCD api/ML.json</a> and sibling api/ML*.json files; <a href="https://chromestatus.com/feature/5176273954144256" target="_blank" rel="noopener">ChromeStatus 5176273954144256</a> (<a href="https://chromestatus.com/api/v0/features/5176273954144256" target="_blank" rel="noopener">API record</a>); <a href="https://api.webstatus.dev/v1/features/webnn" target="_blank" rel="noopener">webstatus.dev webnn</a> (all read 2026-12-20).</span>
+  </section>
+
+  <section>
+    <h2 id="sources">Sources</h2>
+    <ul>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_tensor.idl" target="_blank" rel="noopener">Chromium M147 ml_tensor.idl</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_tensor_descriptor.idl" target="_blank" rel="noopener">Chromium M147 ml_tensor_descriptor.idl</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a></li>
+      <li><a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a></li>
+      <li><a href="https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json" target="_blank" rel="noopener">BCD 8.1.14 data.json</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>

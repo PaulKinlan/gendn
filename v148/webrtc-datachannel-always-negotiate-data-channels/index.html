@@ -13,6 +13,11 @@
     .doc-table code { background: transparent; border: none; padding: 0; }
     .mdn-card a { font-weight: 600; }
     .mdn-card ul { margin: 0.5rem 0 0; }
+    .example-embed iframe { display: block; inline-size: 100%; max-inline-size: 100%; }
+    /* The BCD compat table sits in a scrolling .table-wrap region, so wrap at word
+       boundaries instead of mid-word, and scroll rather than crush the 8 columns. */
+    body:has(.crumbs a[href="/v148/"]) .table-wrap .doc-table.compat-table { min-width: 46rem; }
+    .compat-table th, .compat-table td, .compat-table code { overflow-wrap: normal; }
   </style>
 </head>
 <body>
@@ -32,7 +37,7 @@
         <li>Firefox &middot; 156 (<a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener">MDN BCD</a>)</li>
         <li class="limited">Safari &middot; Not supported (<a href="https://github.com/WebKit/standards-positions/issues/599" target="_blank" rel="noopener">No signal #599</a>)</li>
       </ul>
-      <p>While the parent <a href="https://webstatus.dev/features/webrtc" target="_blank" rel="noopener"><code>webrtc</code> web-feature</a> is Baseline Widely available, <code>configuration.alwaysNegotiateDataChannels</code> is not yet supported in Safari (<a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener">MDN BCD <code>api/RTCPeerConnection.json</code></a>: Chrome 148, Chrome Android 148, Edge 148, WebView 148, Firefox 156, Firefox Android 156, Safari <code>false</code>; <a href="https://chromestatus.com/api/v0/features/5113419982307328" target="_blank" rel="noopener">ChromeStatus API 5113419982307328</a>). Live MDN check (2026-11-27): <a href="https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/RTCPeerConnection#alwaysnegotiatedatachannels" target="_blank" rel="noopener">MDN: <code>RTCPeerConnection()</code> constructor</a> now publishes full canonical documentation and browser compatibility for <code>alwaysNegotiateDataChannels</code>.</p>
+      <p>While the parent <a href="https://webstatus.dev/features/webrtc" target="_blank" rel="noopener"><code>webrtc</code> web-feature</a> is Baseline Widely available, <code>configuration.alwaysNegotiateDataChannels</code> is not yet supported in Safari (<a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener">MDN BCD <code>api/RTCPeerConnection.json</code></a>: Chrome 148, Chrome Android 148, Edge 148, WebView 148, Firefox 156, Firefox Android 156, Safari <code>false</code>; <a href="https://chromestatus.com/api/v0/features/5113419982307328" target="_blank" rel="noopener">ChromeStatus API 5113419982307328</a>). Live MDN check (2026-11-27): <a href="https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/RTCPeerConnection#alwaysnegotiatedatachannels" target="_blank" rel="noopener">MDN: <code>RTCPeerConnection()</code> constructor</a> now publishes full canonical documentation and browser compatibility for <code>alwaysNegotiateDataChannels</code>. Per-version data from <a href="https://github.com/mdn/browser-compat-data/releases/tag/v8.1.13" target="_blank" rel="noopener">BCD 8.1.13</a> is in <a href="#browser-compatibility">Browser compatibility</a>; webstatus.dev (<a href="https://api.webstatus.dev/v1/features/webrtc" target="_blank" rel="noopener">API record</a>: <code>webrtc</code> Widely available, high date 2022-07-15) and BCD were re-checked 2026-12-13.</p>
     </div>
   </header>
 
@@ -42,7 +47,7 @@
       <li><a href="#mdn-coverage">Documented on MDN</a></li>
       <li><a href="#at-a-glance">At a glance</a></li>
       <li><a href="#why-it-exists">Background</a></li>
-      <li><a href="#syntax">The option</a></li>
+      <li><a href="#syntax">Syntax</a></li>
       <li><a href="#examples">Without the option</a></li>
       <li><a href="#browser-compatibility">Browser support</a></li>
       <li><a href="#see-also">See also</a></li>
@@ -88,12 +93,22 @@
   </section>
 
   <section>
-    <h2 id="syntax">the new option: alwaysNegotiateDataChannels</h2>
+    <h2 id="syntax">syntax</h2>
+    <pre tabindex="0"><code data-doc-test="idl"><span class="hl-cm">// WebRTC Extensions &sect;always-negotiating-datachannels</span>
+partial dictionary RTCConfiguration {
+    boolean alwaysNegotiateDataChannels = false;
+};
+
+<span class="hl-cm">// Usage: only at construction</span>
+new RTCPeerConnection({ alwaysNegotiateDataChannels: true });</code></pre>
+    <p>The member is a plain <code>boolean</code> on the existing <code>RTCConfiguration</code> dictionary, so it is read by the <code>RTCPeerConnection()</code> constructor and reflected by <code>getConfiguration()</code>. Chrome 148 exposes it behind the runtime feature <code>RtcAlwaysNegotiateDataChannels</code>, which is <code>status: "stable"</code> on every platform in the Chrome 148 build (<a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7778/third_party/blink/renderer/modules/peerconnection/rtc_configuration.idl" target="_blank" rel="noopener">rtc_configuration.idl, branch 7778</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7778/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5, branch 7778</a>). Browsers without the member ignore it as an unknown dictionary key, so <code>pc.getConfiguration().alwaysNegotiateDataChannels === true</code> is the feature check.</p>
+    <h3 id="behaviour">behaviour</h3>
     <p>Setting <code>alwaysNegotiateDataChannels: true</code> (defaults to <code>false</code>) in the <code>RTCPeerConnection</code> constructor makes Chrome include the application m-section in SDP offers from the start &mdash; before audio or video m-sections, acting as the offerer-tagged m-section for BUNDLE &mdash; even before any <code>createDataChannel()</code> call. Once constructed, the value cannot be changed: calling <code>setConfiguration()</code> with a different value throws <code>InvalidModificationError</code>. This means:</p>
     <ul>
       <li>Either endpoint can call <code>createDataChannel()</code> any time after the connection is established, without renegotiation.</li>
       <li>The remote endpoint receives data channels via <code>ondatachannel</code> as usual.</li>
     </ul>
+    <p>The spec changes one step of <code>createDataChannel()</code>: the first channel only sets the negotiation-needed flag when no SCTP transport exists yet, so after the pre-negotiated offer/answer completes no <code>negotiationneeded</code> event fires. Checked in headless Chromium 158.0.8127.88 on 2026-12-13: with the option, an offer for one audio transceiver lists <code>m=application &hellip; webrtc-datachannel</code> before <code>m=audio</code> (without it, only <code>m=audio</code>); <code>setConfiguration()</code> with the opposite value throws <code>InvalidModificationError</code>; and a loopback pair created a channel after SCTP connected, delivered a message, and fired <code>negotiationneeded</code> zero times.</p>
     <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">const</span> pc = <span class="hl-kw">new</span> <span class="hl-ty">RTCPeerConnection</span>({
   alwaysNegotiateDataChannels: <span class="hl-num">true</span>,
 });
@@ -112,11 +127,16 @@ pc.addEventListener(<span class="hl-str">'connectionstatechange'</span>, () =&gt
 remotePc.addEventListener(<span class="hl-str">'datachannel'</span>, ({ channel }) =&gt; {
   channel.addEventListener(<span class="hl-str">'message'</span>, (e) =&gt; console.log(e.data));
 });</code></pre>
-    <span class="citation">Source: <a href="https://w3c.github.io/webrtc-extensions/#always-negotiating-datachannels" target="_blank" rel="noopener">WebRTC Extensions specification</a>; <a href="https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/RTCPeerConnection#alwaysnegotiatedatachannels" target="_blank" rel="noopener">MDN <code>RTCPeerConnection()</code></a>; <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/WQZZETOMrlE/m/ayt6flM1AAAJ" target="_blank" rel="noopener">blink-dev Intent to Ship</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v148/webrtc-datachannel-always-negotiate-data-channels/" target="_blank" rel="noopener">Chrome Platform Showcase demo</a>.</span>
+    <span class="citation">Source: <a href="https://w3c.github.io/webrtc-extensions/#always-negotiating-datachannels" target="_blank" rel="noopener">WebRTC Extensions specification</a>; <a href="https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/RTCPeerConnection#alwaysnegotiatedatachannels" target="_blank" rel="noopener">MDN <code>RTCPeerConnection()</code></a>; <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/WQZZETOMrlE/m/ayt6flM1AAAJ" target="_blank" rel="noopener">blink-dev Intent to Ship</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v148/webrtc-datachannel-always-negotiate-data-channels/negotiation-modes-comparison/" target="_blank" rel="noopener">Chrome Platform Showcase negotiation-modes demo</a>.</span>
   </section>
 
   <section>
     <h2 id="examples">without alwaysNegotiateDataChannels</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v148/webrtc-datachannel-always-negotiate-data-channels/negotiation-modes-comparison/" title="Live example &mdash; default versus alwaysNegotiateDataChannels negotiation" loading="lazy" width="100%" height="560" style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live example from the Chrome Platform Showcase (route returned 200 on 2026-12-13). It sets the default flow (channel created before <code>createOffer()</code>) beside the <code>alwaysNegotiateDataChannels: true</code> flow, with SDP excerpts and a table of the differences. It shows code and SDP; it does not open a connection, so use the snippets on this page to check behaviour. Other demos for this feature: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v148/webrtc-datachannel-always-negotiate-data-channels/connection-timeline-walkthrough/" target="_blank" rel="noopener">connection timeline walkthrough</a> and <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v148/webrtc-datachannel-always-negotiate-data-channels/" target="_blank" rel="noopener">all Chrome 148 demos</a>.<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v148/webrtc-datachannel-always-negotiate-data-channels/negotiation-modes-comparison/" target="_blank" rel="noopener">chrome-platform-showcase</a></span></figcaption>
+    </figure>
     <p>Without the option, the typical workaround is to call <code>createDataChannel()</code> before creating the initial offer &mdash; usually creating a throw-away &ldquo;placeholder&rdquo; channel just to force the m-section into the SDP &mdash; and close or ignore it once the connection is established. The new option eliminates this workaround.</p>
     <pre tabindex="0"><code data-doc-test="js"><span class="hl-cm">// Before Chrome 148: workaround — create a dummy channel to force m-section</span>
 <span class="hl-kw">const</span> pc = <span class="hl-kw">new</span> <span class="hl-ty">RTCPeerConnection</span>();
@@ -135,8 +155,21 @@ pc.addEventListener(<span class="hl-str">'connectionstatechange'</span>, () =&gt
   <section>
     <h2 id="browser-compatibility">browser support</h2>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+      <table class="doc-table compat-table">
+        <caption id="compat-caption">Per-version support from BCD 8.1.13 (checked 2026-12-13). &ldquo;No&rdquo; means BCD <code>version_added: false</code>.</caption>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Firefox Android</th><th scope="col">Safari</th><th scope="col">Safari iOS</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener"><code>RTCPeerConnection()</code> <code>configuration.<wbr>alwaysNegotiateDataChannels</code></a></th><td>148</td><td>148</td><td>148</td><td>156</td><td>156</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener"><code>RTCPeerConnection.<wbr>createDataChannel()</code></a></th><td>24</td><td>25</td><td>79</td><td>22</td><td>24</td><td>11</td><td>11</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCDataChannel.json" target="_blank" rel="noopener"><code>RTCDataChannel</code></a></th><td>24</td><td>25</td><td>79</td><td>22</td><td>24</td><td>11</td><td>11</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>BCD also records WebView Android 148, Samsung Internet 31.0 and Opera 132 for <code>alwaysNegotiateDataChannels</code>. BCD has no separate keys for the <code>setConfiguration()</code> immutability check or the BUNDLE ordering. In Safari, the option is ignored, so use the placeholder-channel workaround below.</p>
+    <p>Standards-position notes:</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="positions-caption">
     <table class="doc-table">
-      <caption id="compat-caption">Cross-browser support for RTCPeerConnection alwaysNegotiateDataChannels (verified 2026-11-27)</caption>
+      <caption id="positions-caption">Cross-browser support for RTCPeerConnection alwaysNegotiateDataChannels (verified 2026-11-27)</caption>
       <thead><tr><th scope="col">Browser</th><th scope="col">Support</th></tr></thead>
       <tbody>
         <tr><th scope="row">Chrome / Edge</th><td>148 (desktop, Android, WebView per <a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener">MDN BCD</a>)</td></tr>
@@ -145,7 +178,7 @@ pc.addEventListener(<span class="hl-str">'connectionstatechange'</span>, () =&gt
       </tbody>
     </table>
     </div>
-    <span class="citation">Source: <a href="https://chromestatus.com/api/v0/features/5113419982307328" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://chromestatus.com/api/v0/features?milestone=148" target="_blank" rel="noopener">ChromeStatus milestone=148 listing</a>; <a href="https://github.com/mozilla/standards-positions/issues/1335" target="_blank" rel="noopener">Mozilla standards-positions #1335</a>; <a href="https://github.com/WebKit/standards-positions/issues/599" target="_blank" rel="noopener">WebKit standards-positions #599</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener">BCD api/RTCPeerConnection.json</a>; <a href="https://issues.chromium.org/issues/433898678" target="_blank" rel="noopener">Chromium issue 433898678</a> (verified 2026-11-27).</span>
+    <span class="citation">Source: <a href="https://chromestatus.com/api/v0/features/5113419982307328" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://chromestatus.com/api/v0/features?milestone=148" target="_blank" rel="noopener">ChromeStatus milestone=148 listing</a>; <a href="https://github.com/mozilla/standards-positions/issues/1335" target="_blank" rel="noopener">Mozilla standards-positions #1335</a>; <a href="https://github.com/WebKit/standards-positions/issues/599" target="_blank" rel="noopener">WebKit standards-positions #599</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCPeerConnection.json" target="_blank" rel="noopener">BCD api/RTCPeerConnection.json</a>; <a href="https://issues.chromium.org/issues/433898678" target="_blank" rel="noopener">Chromium issue 433898678</a> (verified 2026-11-27); <a href="https://github.com/mdn/browser-compat-data/releases/tag/v8.1.13" target="_blank" rel="noopener">BCD release 8.1.13</a>, <a href="https://github.com/mdn/browser-compat-data/blob/main/api/RTCDataChannel.json" target="_blank" rel="noopener">BCD api/RTCDataChannel.json</a> and the <a href="https://api.webstatus.dev/v1/features/webrtc" target="_blank" rel="noopener">webstatus.dev API</a> (re-checked 2026-12-13).</span>
   </section>
 
   <section>

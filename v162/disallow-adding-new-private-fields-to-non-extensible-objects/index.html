@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Disallow adding new private fields to non-extensible objects — Chrome 162 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 40rem; }
+    .compat-table th, .compat-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+    .matrix-table { min-width: 34rem; }
+    .example-embed iframe { display: block; inline-size: 100%; max-inline-size: 100%; }
+    .spec-quote ol { margin-block: 0.5rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v162/">&larr; Chrome 162 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v162 &middot; javascript &middot; target milestone (dev channel), staged V8 flag</p>
+    <h1>Disallow adding new private fields to non-extensible objects</h1>
+    <p class="lede">A JavaScript language change from the TC39 Stage&nbsp;3 proposal <a href="https://github.com/tc39/proposal-nonextensible-applies-to-private" target="_blank" rel="noopener"><em>Non-extensible Applies to Private</em></a>: once an object has been made non-extensible (by <code>Object.preventExtensions()</code>, <code>Object.seal()</code> or <code>Object.freeze()</code>), a class can no longer stamp new private fields (<code>#x</code>), private methods or private accessors onto it. The attempt throws a <code>TypeError</code>, exactly as adding a public property already did. Existing private elements keep working.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability &mdash; not shipped in any stable browser (checked 2026-12-13)</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; 162 target (dev channel; <a href="https://chromestatus.com/feature/5166974027038720" target="_blank" rel="noopener">ChromeStatus</a>)</li>
+        <li class="limited">Edge &middot; No data (Chromium-based; not recorded)</li>
+        <li class="limited">Firefox &middot; No signal</li>
+        <li class="limited">Safari &middot; In development (<a href="https://github.com/WebKit/WebKit/pull/71267" target="_blank" rel="noopener">WebKit PR 71267</a>)</li>
+      </ul>
+      <p>The change has no web-features entry: ChromeStatus records its Web Feature ID as &ldquo;Missing feature&rdquo;, and a <a href="https://api.webstatus.dev/v1/features?q=nonextensible" target="_blank" rel="noopener">webstatus.dev search</a> returns nothing. The surrounding <a href="https://webstatus.dev/features/class-syntax" target="_blank" rel="noopener"><code>class-syntax</code> web-feature</a> (Classes, which includes private fields) is Baseline Widely available, but that status says nothing about this behaviour change. BCD has no key for it either. See <a href="#browser-compatibility">Browser compatibility</a>.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Chrome 162 is a target milestone, and the behaviour is still off by default in V8&rsquo;s source</strong>
+    <p>Chrome 162 is the dev channel today (stable is 160, beta 161), so no stable Chrome has this behaviour yet. ChromeStatus files the feature under <em>Enabled by default</em> in the <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone 162 listing</a>, and the <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/coJBsHCVVBc/m/Vz_BuQ0dCgAJ" target="_blank" rel="noopener">Intent to Ship</a> received three LGTMs on 2026-12-09. On V8 <code>main</code> (read 2026-12-13), the flag <code>js_nonextensible_applies_to_private</code> is still listed under <code>FOREACH_STAGED_FEATURE_FLAG</code> in <a href="https://chromium.googlesource.com/v8/v8/+/refs/heads/main/src/flags/feature-flags.h" target="_blank" rel="noopener"><code>src/flags/feature-flags.h</code></a>. Staged features default to off. The Intent names the Finch feature <code>V8Flag_js_nonextensible_applies_to_private</code> with the rollout plan &ldquo;Will ship enabled for all users&rdquo;. Do not depend on either behaviour until Chrome 162 reaches stable.</p>
+    <p>To test today, launch Chrome with <code>--js-flags=--js-nonextensible-applies-to-private</code>. gendn verified this flag in Chrome for Testing 158.0.8127.88. In Chrome 161 and later you can instead enable <code>chrome://flags/#enable-javascript-harmony</code> (Experimental JavaScript), which passes <code>--harmony</code> to V8 and turns on staged features. The <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/start/" target="_blank" rel="noopener">Chrome Platform Showcase starter</a> measured that on Canary 161.0.8200.0; it does not work on 158.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it exists</a></li>
+      <li><a href="#syntax">Syntax &amp; spec change</a></li>
+      <li><a href="#behavior-matrix">What throws</a></li>
+      <li><a href="#errors">Errors</a></li>
+      <li><a href="#context">Where it applies</a></li>
+      <li><a href="#lifecycle">Ordering</a></li>
+      <li><a href="#migration">Migration</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="glance-caption">
+      <table class="doc-table">
+        <caption id="glance-caption">Chrome 162 metadata for disallowing new private fields on non-extensible objects</caption>
+        <tbody>
+          <tr><th scope="row">Status in Chrome 162</th><td>Listed under <em>Enabled by default</em> in the <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">ChromeStatus milestone 162 listing</a>, shipping on desktop, Android and WebView. Chrome 162 is a target milestone (dev channel on 2026-12-13).</td></tr>
+          <tr><th scope="row">V8 flag</th><td><code>--js-nonextensible-applies-to-private</code>. On V8 <code>main</code> it is a staged feature, so it defaults to off (<a href="https://chromium.googlesource.com/v8/v8/+/refs/heads/main/src/flags/feature-flags.h" target="_blank" rel="noopener">feature-flags.h</a>, read 2026-12-13).</td></tr>
+          <tr><th scope="row">Finch feature</th><td><code>V8Flag_js_nonextensible_applies_to_private</code></td></tr>
+          <tr><th scope="row">Specification</th><td><a href="https://tc39.es/proposal-nonextensible-applies-to-private/" target="_blank" rel="noopener">Disallow Adding New Private Fields to Non-extensible Objects</a> (TC39 Stage&nbsp;3 draft, October 7, 2026). It edits ECMA-262 <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-privatefieldadd" target="_blank" rel="noopener">PrivateFieldAdd</a>, <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-privatemethodoraccessoradd" target="_blank" rel="noopener">PrivateMethodOrAccessorAdd</a>, <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-initializeinstanceelements" target="_blank" rel="noopener">InitializeInstanceElements</a> and <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-runtime-semantics-classdefinitionevaluation" target="_blank" rel="noopener">ClassDefinitionEvaluation</a>.</td></tr>
+          <tr><th scope="row">Explainer</th><td><a href="https://github.com/tc39/proposal-nonextensible-applies-to-private" target="_blank" rel="noopener">tc39/proposal-nonextensible-applies-to-private</a> (<a href="https://raw.githubusercontent.com/tc39/proposal-nonextensible-applies-to-private/main/README.md" target="_blank" rel="noopener">README source</a>)</td></tr>
+          <tr><th scope="row">Tests</th><td><a href="https://github.com/tc39/test262/pull/4577" target="_blank" rel="noopener">test262 PR #4577</a>, linked from the <a href="https://raw.githubusercontent.com/tc39/proposals/main/README.md" target="_blank" rel="noopener">TC39 active proposals list</a>. ChromeStatus records no web-platform-tests.</td></tr>
+          <tr><th scope="row">Web compatibility data</th><td><a href="https://chromestatus.com/metrics/feature/timeline/popularity/5209" target="_blank" rel="noopener">Use counter 5209</a>; the risks are discussed in <a href="https://github.com/tc39/proposal-nonextensible-applies-to-private/issues/1" target="_blank" rel="noopener">proposal issue #1</a></td></tr>
+          <tr><th scope="row">Tracking bug</th><td><a href="https://issues.chromium.org/issues/408032143" target="_blank" rel="noopener">issues.chromium.org/issues/408032143</a></td></tr>
+          <tr><th scope="row">Intent</th><td><a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/coJBsHCVVBc/m/Vz_BuQ0dCgAJ" target="_blank" rel="noopener">blink-dev Intent to Ship</a> (2026-12-09; LGTM1&ndash;3 the same day)</td></tr>
+          <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5166974027038720" target="_blank" rel="noopener">5166974027038720 &mdash; Disallow adding new private fields to non-extensible objects</a> (<a href="https://chromestatus.com/api/v0/features/5166974027038720" target="_blank" rel="noopener">API record</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <span class="citation">Source: <a href="https://chromestatus.com/feature/5166974027038720" target="_blank" rel="noopener">chromestatus.com/feature/5166974027038720</a>; <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/coJBsHCVVBc/m/Vz_BuQ0dCgAJ" target="_blank" rel="noopener">Intent to Ship</a>; <a href="https://chromium.googlesource.com/v8/v8/+/refs/heads/main/src/flags/feature-flags.h" target="_blank" rel="noopener">V8 feature-flags.h</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="why">why it exists</h2>
+    <p>Every object starts out <em>extensible</em>. <code>Object.preventExtensions()</code> makes it non-extensible, and <code>Object.seal()</code> and <code>Object.freeze()</code> do the same as part of their work. The change is one-way. Until now that rule covered only properties. A class could still add private fields to any object, because private elements are stored outside the property table. A base class that returns another object from its constructor (the &ldquo;return override&rdquo; trick) could therefore brand a frozen object with <code>#x</code>.</p>
+    <p>The champions want &ldquo;non-extensible&rdquo; to mean <em>fixed layout</em>: once an object is constructed and locked, its shape in memory does not change. The <a href="https://github.com/tc39/proposal-structs/" target="_blank" rel="noopener">JS structs proposal</a> and the <a href="https://github.com/WebAssembly/custom-descriptors/blob/main/proposals/custom-descriptors/Overview.md" target="_blank" rel="noopener">WasmGC custom descriptors JS interop</a> both need that guarantee. Engines store private fields in the object itself, like properties, so letting them grow after a seal undermines the guarantee. The fallback design, if this change had broken the web, was a separate &ldquo;fixed shape&rdquo; trait (<code>Object.makeFixedShape()</code>) from the <a href="https://github.com/tc39/proposal-stabilize" target="_blank" rel="noopener">Stabilize proposal</a>.</p>
+    <span class="citation">Source: <a href="https://github.com/tc39/proposal-nonextensible-applies-to-private" target="_blank" rel="noopener">proposal README (motivation, alternative)</a>; <a href="https://chromestatus.com/feature/5166974027038720" target="_blank" rel="noopener">ChromeStatus summary</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">syntax &amp; spec change</h2>
+    <p>No syntax changes. The existing class element syntax keeps the same meaning, but some constructions now throw when the object they install on is non-extensible:</p>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">class</span> <span class="hl-ty">Example</span> {
+  #field = <span class="hl-num">1</span>;          <span class="hl-cm">// private field: goes through PrivateFieldAdd</span>
+  #method() {}         <span class="hl-cm">// private method: added by InitializeInstanceElements</span>
+  get #accessor() {}   <span class="hl-cm">// private accessor: added by InitializeInstanceElements</span>
+  <span class="hl-kw">static</span> #helper() {}  <span class="hl-cm">// static private method: installed on the constructor, unaffected</span>
+}</code></pre>
+    <p>The proposal makes four edits to ECMA-262. Each is described below.</p>
+
+    <h3 id="private-field-add">Private fields: <code>PrivateFieldAdd(O, P, value)</code></h3>
+    <p>The proposal adds one step to <code>PrivateFieldAdd</code>, the operation that installs a private field when a field initialiser runs. The step comes after the existing host hook and before the duplicate check:</p>
+    <blockquote class="spec-quote">
+      <ol>
+        <li>If the host is a web browser, then perform <code>? HostEnsureCanAddPrivateElement(O)</code>.</li>
+        <li><ins>If <code>? IsExtensible(O)</code> is <code>false</code>, throw a <code>TypeError</code> exception.</ins></li>
+        <li>Let <var>entry</var> be <code>PrivateElementFind(O, P)</code>. If <var>entry</var> is not empty, throw a <code>TypeError</code> exception.</li>
+        <li>Append <code>PrivateElement { [[Key]]: P, [[Kind]]: field, [[Value]]: value }</code> to <code>O.[[PrivateElements]]</code>.</li>
+      </ol>
+    </blockquote>
+    <p><strong>Inputs.</strong> <var>O</var> is the object under construction: <code>this</code> in a base class, or whatever the parent constructor returned in a derived class. <var>P</var> is the Private Name for <code>#field</code>. <var>value</var> is the initialiser&rsquo;s result, or <code>undefined</code>. An object counts as non-extensible after <code>Object.preventExtensions(O)</code>, <code>Object.seal(O)</code> or <code>Object.freeze(O)</code>, after <code>Reflect.preventExtensions(O)</code> returns <code>true</code>, or when a Proxy&rsquo;s <code>isExtensible</code> trap reports <code>false</code>.</p>
+    <p><strong>Outputs.</strong> On an extensible object nothing changes: the field is appended and construction continues. On a non-extensible object the field initialiser has already run, because its value is the argument, and then <code>PrivateFieldAdd</code> throws. The field is not added, and the error propagates out of the <code>new</code> expression. If a public field is declared before the private field in the same class body, that public field has already thrown, because <code>DefineField</code> uses <code>CreateDataPropertyOrThrow</code> for public fields.</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-privatefieldadd" target="_blank" rel="noopener">proposal &sect;7.3.27 PrivateFieldAdd</a>.</span>
+
+    <h3 id="private-methods">Private methods and accessors: <code>InitializeInstanceElements(obj, ctor)</code></h3>
+    <p>Private methods and accessors are installed all at once, before the fields. The proposal moves the host check out of <code>PrivateMethodOrAccessorAdd</code> and does it once in <code>InitializeInstanceElements</code>, together with the new extensibility check:</p>
+    <blockquote class="spec-quote">
+      <ol>
+        <li>Let <var>methods</var> be <code>ctor.[[PrivateMethods]]</code>.</li>
+        <li><ins>If <var>methods</var> is not empty, then: if the host is a web browser, perform <code>? HostEnsureCanAddPrivateElement(obj)</code>; if <code>? IsExtensible(obj)</code> is <code>false</code>, throw a <code>TypeError</code> exception.</ins></li>
+        <li>For each PrivateElement <var>method</var> of <var>methods</var>, perform <code>? PrivateMethodOrAccessorAdd(obj, method)</code>. The proposal deletes the step <del>If the host is a web browser, perform <code>? HostEnsureCanAddPrivateElement(O)</code></del> from <code>PrivateMethodOrAccessorAdd</code> itself.</li>
+        <li>For each <var>fieldRecord</var> of <code>ctor.[[Fields]]</code>, perform <code>? DefineField(obj, fieldRecord)</code>.</li>
+      </ol>
+    </blockquote>
+    <p><strong>Inputs.</strong> <var>obj</var> is the object being initialised and <var>ctor</var> is the class constructor whose elements are being installed. The check runs only when the class declares at least one private <em>instance</em> method or accessor (<code>#m() {}</code>, <code>get #a()</code>, <code>set #a(v)</code>).</p>
+    <p><strong>Outputs.</strong> For a class with private methods, a non-extensible <var>obj</var> makes the whole initialisation throw before any method, private field or public field of that class is installed. A class with only private fields reaches <code>PrivateFieldAdd</code> instead, and throws there.</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-initializeinstanceelements" target="_blank" rel="noopener">proposal &sect;10.2.1.3 InitializeInstanceElements</a>; <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-privatemethodoraccessoradd" target="_blank" rel="noopener">&sect;7.3.28 PrivateMethodOrAccessorAdd</a>.</span>
+
+    <h3 id="static-private">Static private elements: <code>ClassDefinitionEvaluation</code></h3>
+    <p>Static private methods and fields are installed on the class constructor while the class is being defined. The proposal adds an assertion there and nothing else: <code>Assert: ctorFunc.[[Extensible]] is true</code>. The note explains that <code>ctorFunc</code> is freshly created and has not been exposed to user code, so it is always extensible at that point.</p>
+    <p><strong>Inputs and outputs.</strong> Static private elements cannot hit the new <code>TypeError</code>, and <code>static #helper()</code> behaves exactly as before. Freezing a class constructor after its definition completes does not remove its existing static private elements.</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-runtime-semantics-classdefinitionevaluation" target="_blank" rel="noopener">proposal &sect;15.7.14 ClassDefinitionEvaluation</a>.</span>
+
+    <h3 id="proxies">Proxies: <code>IsExtensible</code> calls the <code>isExtensible</code> trap</h3>
+    <p>Both new steps call <code>? IsExtensible(O)</code>, which for a Proxy runs its <code>[[IsExtensible]]</code> internal method and so the handler&rsquo;s <code>isExtensible</code> trap. Private elements are stored on the proxy object itself and are never forwarded to its target. Before this change, adding one ran no trap at all.</p>
+    <p><strong>Inputs.</strong> A Proxy whose target is non-extensible, or whose trap returns <code>false</code> (the Proxy invariant forces the trap result to match the target), makes the stamp throw. A trap that throws propagates its own error, which lets a proxy veto the stamp. A revoked proxy throws a <code>TypeError</code> from <code>IsExtensible</code>.</p>
+    <p><strong>Outputs.</strong> The trap runs once per <code>PrivateFieldAdd</code> and once for the whole set of private methods. For <code>class T { #a; #b; #m() {} }</code> that is three calls. The <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/proxy-trap-order/" target="_blank" rel="noopener">showcase proxy experiment</a> measured exactly that on Canary 161 with the feature on. It also measured that <strong>Chrome 158 with <code>--js-flags=--js-nonextensible-applies-to-private</code> skips the check for proxies</strong>: no trap runs, and a proxy over a frozen target is stamped. gendn reproduced the Chrome 158 result. Test proxy behaviour in the build you target.</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-privatefieldadd" target="_blank" rel="noopener">proposal PrivateFieldAdd</a>; <a href="https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-isextensible" target="_blank" rel="noopener">ECMA-262 Proxy [[IsExtensible]]</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/proxy-trap-order/" target="_blank" rel="noopener">showcase proxy-trap-order measurements</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="behavior-matrix">what throws and what does not</h2>
+    <p>Each row shows what happens when a class tries to add a new private element to an object in that state, for example through a return-override base class (<code>class Base { constructor(o) { return o; } }</code>).</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="matrix-caption">
+      <table class="doc-table matrix-table">
+        <caption id="matrix-caption">Outcome of adding a new private element after the change (spec behaviour)</caption>
+        <thead><tr><th scope="col">Situation</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">New <code>#field</code> on an extensible object (normal construction)</th><td>Added</td><td>Added (no change)</td></tr>
+          <tr><th scope="row">New <code>#field</code> on an object after <code>Object.preventExtensions</code>, <code>Object.seal</code> or <code>Object.freeze</code> (PrivateFieldAdd)</th><td>Added</td><td><code>TypeError</code></td></tr>
+          <tr><th scope="row">New <code>#method()</code> or <code>get #x()</code> on a non-extensible object (InitializeInstanceElements)</th><td>Added</td><td><code>TypeError</code></td></tr>
+          <tr><th scope="row">Reading or writing a private field the object <em>already has</em>, after it was frozen</th><td>Works</td><td>Works (no change)</td></tr>
+          <tr><th scope="row"><code>#field in obj</code> brand check</th><td>Works</td><td>Works (no change); <code>false</code> for an object that refused the stamp</td></tr>
+          <tr><th scope="row"><code>static #helper()</code> or <code>static #count</code> on the class (ClassDefinitionEvaluation)</th><td>Added</td><td>Added (no change)</td></tr>
+          <tr><th scope="row">Proxy over a non-extensible target (<code>isExtensible</code> trap)</th><td>Stamped, no trap call</td><td><code>TypeError</code>, trap called</td></tr>
+          <tr><th scope="row">Non-extensible arrays and functions</th><td>Added</td><td><code>TypeError</code></td></tr>
+          <tr><th scope="row">Branding a frozen object with <code>WeakSet</code> or <code>WeakMap</code> instead</th><td>Works</td><td>Works (no change)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>gendn checked the PrivateFieldAdd, InitializeInstanceElements, <code>#field in obj</code>, static and array rows in headless Chrome for Testing 158.0.8127.88, with and without <code>--js-flags=--js-nonextensible-applies-to-private</code>. The proxy row is the spec behaviour, which Chrome 158 does not yet follow (see <a href="#proxies">Proxies</a>).</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/" target="_blank" rel="noopener">proposal spec text</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/stamping-matrix/" target="_blank" rel="noopener">showcase stamping matrix</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="errors">errors and recovery</h2>
+    <p>Every new failure is a <code>TypeError</code>, thrown synchronously from the <code>new</code> expression or <code>super()</code> call that triggered PrivateFieldAdd or InitializeInstanceElements. The partly built object is not returned. If a base constructor already handed the object out (for example by registering <code>this</code> somewhere), that reference stays valid but lacks the private elements, so later <code>obj.#field</code> reads throw their own <code>TypeError</code> and <code>#field in obj</code> returns <code>false</code>.</p>
+    <p>Message text is implementation-defined, so match on <code>instanceof TypeError</code>, not on the wording. Measured wording:</p>
+    <ul>
+      <li>Chrome 158 with the flag, private field: <code>Cannot define property #x, object is not extensible</code></li>
+      <li>Chrome 158 with the flag, private method: <code>Cannot define property Klass, object is not extensible</code> (the class name, not the method)</li>
+      <li>Canary 161 with the feature, private method: <code>Cannot add private methods of class Klass, object is not extensible</code> (<a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/" target="_blank" rel="noopener">showcase notes</a>)</li>
+    </ul>
+    <p>On a Proxy, an <code>isExtensible</code> trap that throws propagates its own exception. A revoked proxy throws a <code>TypeError</code>. Static private elements never take this path.</p>
+    <p><strong>Recovery.</strong> You cannot catch the error and then add the field another way. Either make the object non-extensible <em>after</em> every class in the chain has installed its private elements (see <a href="#migration">Migration</a>), or keep per-object state outside the object in a <code>WeakMap</code> or <code>WeakSet</code>.</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-privatefieldadd" target="_blank" rel="noopener">PrivateFieldAdd</a>; <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-initializeinstanceelements" target="_blank" rel="noopener">InitializeInstanceElements</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="context">where it applies</h2>
+    <p>This is a language rule, so it applies wherever V8 runs JavaScript once the feature is on: windows, iframes, dedicated, shared and service workers, worklets, and extension contexts. It needs no secure context, permission or HTML opt-in, and it applies equally to strict and sloppy code, because class bodies are always strict. It affects PrivateFieldAdd for fields, InitializeInstanceElements for private methods and accessors, and the Proxy <code>isExtensible</code> trap. Static private elements (ClassDefinitionEvaluation) are unaffected. <code>WeakSet</code> and <code>WeakMap</code> are unaffected, which makes them the migration path.</p>
+    <p>On the web, the host hook <a href="https://html.spec.whatwg.org/multipage/webappapis.html#the-hostensurecanaddprivateelement-implementation" target="_blank" rel="noopener"><code>HostEnsureCanAddPrivateElement</code></a> runs <em>before</em> the extensibility check. HTML defines it to throw a <code>TypeError</code> for <code>WindowProxy</code> and <code>Location</code> objects. That rule predates this change. The <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/stamping-matrix/" target="_blank" rel="noopener">showcase stamping matrix</a> measured that Chrome 158 and 161 still let <code>window</code> and <code>location</code> receive private elements, so that hook is a separate, existing interop gap.</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/" target="_blank" rel="noopener">proposal spec</a>; <a href="https://html.spec.whatwg.org/multipage/webappapis.html#the-hostensurecanaddprivateelement-implementation" target="_blank" rel="noopener">HTML &sect;8.1.6.1 HostEnsureCanAddPrivateElement</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="lifecycle">ordering and timing</h2>
+    <p>Private elements are installed during construction, in this order:</p>
+    <ol>
+      <li>A base class (or a derived class&rsquo;s <code>super()</code> call) produces the object. Code in a parent constructor that calls <code>Object.preventExtensions(this)</code>, <code>Object.seal(this)</code> or <code>Object.freeze(this)</code> runs <em>before</em> any subclass element is installed.</li>
+      <li>InitializeInstanceElements for the class whose constructor is running: one <code>HostEnsureCanAddPrivateElement</code> plus <code>IsExtensible</code> check if it has private methods or accessors, then those methods, then each field in declaration order. Each private field goes through PrivateFieldAdd and its own check. A Proxy&rsquo;s <code>isExtensible</code> trap runs at each check.</li>
+      <li>Steps 1&ndash;2 repeat for each subclass, from parent to child.</li>
+    </ol>
+    <p>So a sealing base constructor breaks <em>every</em> subclass that declares a private element. Sealing in the most-derived constructor, or after construction, works, because all elements are in place by then. Once added, a private element stays for the object&rsquo;s whole life: freezing later does not remove it or make it read-only. The non-extensible state is permanent, so the check gives the same answer every time for ordinary objects. Static private elements are installed once, at class definition (ClassDefinitionEvaluation). A <code>WeakSet</code> or <code>WeakMap</code> entry can be added at any time.</p>
+    <span class="citation">Source: <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-initializeinstanceelements" target="_blank" rel="noopener">InitializeInstanceElements</a>; <a href="https://tc39.es/proposal-nonextensible-applies-to-private/#sec-runtime-semantics-classdefinitionevaluation" target="_blank" rel="noopener">ClassDefinitionEvaluation</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/sealed-custom-elements/" target="_blank" rel="noopener">showcase sealed custom elements</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="migration">migration</h2>
+    <p>Two patterns break. Both fail loudly with a <code>TypeError</code> on the first construction, so they are easy to find in testing with the flag on. Branding objects you do not own moves to a <code>WeakSet</code> (or a <code>WeakMap</code> when the brand carries data): <code>set.add(obj)</code> replaces stamping <code>#brand</code>, and <code>set.has(obj)</code> replaces <code>#brand in obj</code>. Both work on frozen objects and return the same results whether or not the change is on. Sealing base classes move the seal to the most-derived constructor.</p>
+
+    <h3 id="migration-weakset">Branding objects you do not own: switch to <code>WeakSet</code> or <code>WeakMap</code></h3>
+    <p>Libraries sometimes mark foreign objects with a private field through a return-override base class, then check the mark with <code>#brand in obj</code>. That still works on extensible objects but now throws on frozen or sealed ones, such as frozen configuration records or <code>Object.freeze</code>d DTOs. Keep the mark outside the object instead:</p>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-cm">// Before: throws TypeError for frozen inputs once the change ships.</span>
+<span class="hl-kw">class</span> <span class="hl-ty">Stamp</span> { constructor(o) { <span class="hl-kw">return</span> o; } }
+<span class="hl-kw">class</span> <span class="hl-ty">Trusted</span> <span class="hl-kw">extends</span> <span class="hl-ty">Stamp</span> {
+  #trusted = <span class="hl-num">true</span>;
+  <span class="hl-kw">static</span> mark(o) { <span class="hl-kw">new</span> <span class="hl-ty">Trusted</span>(o); <span class="hl-kw">return</span> o; }
+  <span class="hl-kw">static</span> is(o) { <span class="hl-kw">return</span> #trusted <span class="hl-kw">in</span> o; }
+}
+
+<span class="hl-cm">// After: a WeakSet works on any object, frozen or not, and does not keep it alive.</span>
+<span class="hl-kw">const</span> trusted = <span class="hl-kw">new</span> <span class="hl-ty">WeakSet</span>();
+<span class="hl-kw">function</span> mark(o) { trusted.add(o); <span class="hl-kw">return</span> o; }
+<span class="hl-kw">function</span> isTrusted(o) { <span class="hl-kw">return</span> trusted.has(o); }
+
+<span class="hl-kw">const</span> record = <span class="hl-ty">Object</span>.freeze({ id: <span class="hl-num">42</span> });
+mark(record);
+console.log(isTrusted(record)); <span class="hl-cm">// true</span></code></pre>
+    <p>Use a <code>WeakMap</code> when the mark carries data. The <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/weakmap-branding/" target="_blank" rel="noopener">showcase migration demo</a> measured the cost at 200,000 objects: <code>WeakSet</code> branding took 1.2&ndash;3.4&times; and checking 4.9&ndash;11.5&times; the private-field time. That is slower, but it is the only approach that works on frozen inputs.</p>
+
+    <h3 id="migration-seal-late">Base classes that seal <code>this</code>: seal in the most-derived constructor</h3>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">class</span> <span class="hl-ty">Locked</span> {
+  constructor() {
+    <span class="hl-cm">// Before: an unconditional Object.seal(this) here broke every subclass with a #private element.</span>
+    <span class="hl-cm">// After: seal here only when Locked itself is the class being constructed.</span>
+    <span class="hl-kw">if</span> (<span class="hl-kw">new</span>.target === <span class="hl-ty">Locked</span>) <span class="hl-ty">Object</span>.seal(<span class="hl-kw">this</span>);
+  }
+}
+
+<span class="hl-kw">class</span> <span class="hl-ty">Point</span> <span class="hl-kw">extends</span> <span class="hl-ty">Locked</span> {
+  #x; #y;
+  constructor(x, y) {
+    <span class="hl-kw">super</span>();
+    <span class="hl-kw">this</span>.#x = x;
+    <span class="hl-kw">this</span>.#y = y;
+    <span class="hl-kw">if</span> (<span class="hl-kw">new</span>.target === <span class="hl-ty">Point</span>) <span class="hl-ty">Object</span>.seal(<span class="hl-kw">this</span>); <span class="hl-cm">// every private field is installed now</span>
+  }
+  get x() { <span class="hl-kw">return</span> <span class="hl-kw">this</span>.#x; }
+}
+
+console.log(<span class="hl-kw">new</span> <span class="hl-ty">Point</span>(<span class="hl-num">1</span>, <span class="hl-num">2</span>).x, <span class="hl-ty">Object</span>.isSealed(<span class="hl-kw">new</span> <span class="hl-ty">Point</span>(<span class="hl-num">1</span>, <span class="hl-num">2</span>))); <span class="hl-cm">// 1 true</span></code></pre>
+    <p>Static private elements need no change.</p>
+    <span class="citation">Source: <a href="https://github.com/tc39/proposal-nonextensible-applies-to-private#background" target="_blank" rel="noopener">proposal background examples</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/weakmap-branding/" target="_blank" rel="noopener">showcase WeakMap branding</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/sealed-custom-elements/" target="_blank" rel="noopener">showcase sealed custom elements</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">examples</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/start/" title="Live example &mdash; a sealed base class and a subclass with #private" loading="lazy" width="100%" height="560" style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live example from the Chrome Platform Showcase (route returned 200 on 2026-12-13; its ChromeStatus link is 5166974027038720, this page&rsquo;s identity). It constructs a subclass with a public field and one with a private field over a base that calls <code>Object.preventExtensions(this)</code>. Without the feature, only the public field throws. Related demos: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/stamping-matrix/" target="_blank" rel="noopener">stamping matrix</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/proxy-trap-order/" target="_blank" rel="noopener">proxy trap order</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/weakmap-branding/" target="_blank" rel="noopener">WeakMap branding</a>, <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/sealed-custom-elements/" target="_blank" rel="noopener">sealed custom elements</a>.<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/start/" target="_blank" rel="noopener">chrome-platform-showcase</a></span></figcaption>
+    </figure>
+
+    <p>The proposal&rsquo;s own example. A base class seals <code>this</code>, and a subclass declares a field. PrivateFieldAdd now rejects the private field, just as the public one was already rejected:</p>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">class</span> <span class="hl-ty">NonExtensibleBase</span> {
+  constructor() {
+    <span class="hl-ty">Object</span>.preventExtensions(<span class="hl-kw">this</span>);
+  }
+}
+
+<span class="hl-kw">class</span> <span class="hl-ty">ClassWithProperty</span> <span class="hl-kw">extends</span> <span class="hl-ty">NonExtensibleBase</span> {
+  _val;
+  constructor(v) { <span class="hl-kw">super</span>(); <span class="hl-kw">this</span>._val = v; }
+}
+
+<span class="hl-kw">class</span> <span class="hl-ty">ClassWithPrivateField</span> <span class="hl-kw">extends</span> <span class="hl-ty">NonExtensibleBase</span> {
+  #val;
+  constructor(v) { <span class="hl-kw">super</span>(); <span class="hl-kw">this</span>.#val = v; }
+}
+
+<span class="hl-kw">for</span> (<span class="hl-kw">const</span> C <span class="hl-kw">of</span> [<span class="hl-ty">ClassWithProperty</span>, <span class="hl-ty">ClassWithPrivateField</span>]) {
+  <span class="hl-kw">try</span> {
+    <span class="hl-kw">new</span> C(<span class="hl-num">42</span>);
+    console.log(C.name, <span class="hl-str">'constructed'</span>); <span class="hl-cm">// old behaviour for the private field</span>
+  } <span class="hl-kw">catch</span> (e) {
+    console.log(C.name, e <span class="hl-kw">instanceof</span> <span class="hl-ty">TypeError</span>); <span class="hl-cm">// new behaviour: true for both</span>
+  }
+}</code></pre>
+
+    <p>Feature detection. A one-off probe tells you which behaviour the running engine has, covering PrivateFieldAdd and InitializeInstanceElements. Static elements need no probe.</p>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">function</span> nonExtensibleAppliesToPrivate() {
+  <span class="hl-kw">class</span> <span class="hl-ty">Stamp</span> { constructor(o) { <span class="hl-kw">return</span> o; } }
+  <span class="hl-kw">class</span> <span class="hl-ty">Field</span> <span class="hl-kw">extends</span> <span class="hl-ty">Stamp</span> { #f; }
+  <span class="hl-kw">try</span> {
+    <span class="hl-kw">new</span> <span class="hl-ty">Field</span>(<span class="hl-ty">Object</span>.preventExtensions({}));
+    <span class="hl-kw">return</span> <span class="hl-num">false</span>; <span class="hl-cm">// legacy: private field stamped onto a non-extensible object</span>
+  } <span class="hl-kw">catch</span> (e) {
+    <span class="hl-kw">if</span> (e <span class="hl-kw">instanceof</span> <span class="hl-ty">TypeError</span>) <span class="hl-kw">return</span> <span class="hl-num">true</span>;
+    <span class="hl-kw">throw</span> e;
+  }
+}
+
+console.log(<span class="hl-str">'enforced:'</span>, nonExtensibleAppliesToPrivate());</code></pre>
+
+    <p>Proxies. Under the spec, the <code>isExtensible</code> trap sees the stamp and can veto it:</p>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">class</span> <span class="hl-ty">Stamp</span> { constructor(o) { <span class="hl-kw">return</span> o; } }
+<span class="hl-kw">class</span> <span class="hl-ty">Tagged</span> <span class="hl-kw">extends</span> <span class="hl-ty">Stamp</span> { #a; #b; #m() {} }
+
+<span class="hl-kw">let</span> calls = <span class="hl-num">0</span>;
+<span class="hl-kw">const</span> proxy = <span class="hl-kw">new</span> <span class="hl-ty">Proxy</span>({}, {
+  isExtensible(target) { calls++; <span class="hl-kw">return</span> <span class="hl-ty">Reflect</span>.isExtensible(target); },
+});
+<span class="hl-kw">new</span> <span class="hl-ty">Tagged</span>(proxy);
+console.log(calls); <span class="hl-cm">// spec: 3 (one for #m's group, one each for #a and #b); Chrome 158 + flag: 0</span>
+
+<span class="hl-kw">const</span> veto = <span class="hl-kw">new</span> <span class="hl-ty">Proxy</span>({}, { isExtensible() { <span class="hl-kw">throw</span> <span class="hl-kw">new</span> <span class="hl-ty">Error</span>(<span class="hl-str">'no stamping'</span>); } });
+<span class="hl-kw">try</span> { <span class="hl-kw">new</span> <span class="hl-ty">Tagged</span>(veto); } <span class="hl-kw">catch</span> (e) { console.log(e.message); } <span class="hl-cm">// spec: 'no stamping'</span></code></pre>
+    <p>For migration code using <code>WeakSet</code>, see <a href="#migration-weakset">Migration</a>.</p>
+    <span class="citation">Source: <a href="https://github.com/tc39/proposal-nonextensible-applies-to-private#background" target="_blank" rel="noopener">proposal README examples</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/proxy-trap-order/" target="_blank" rel="noopener">showcase proxy-trap-order</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+      <table class="doc-table compat-table">
+        <caption id="compat-caption">Interim support from ChromeStatus 5166974027038720 and engine signals (checked 2026-12-13). BCD has no entry for this change.</caption>
+        <thead><tr><th scope="col">Behaviour</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Safari</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">New private field on a non-extensible object throws (PrivateFieldAdd)</th><td>162 target; flag in 158+</td><td>162 target</td><td>Unknown</td><td>No (no signal)</td><td>In development</td></tr>
+          <tr><th scope="row">New private method or accessor throws (InitializeInstanceElements)</th><td>162 target; flag in 158+</td><td>162 target</td><td>Unknown</td><td>No (no signal)</td><td>In development</td></tr>
+          <tr><th scope="row">Proxy <code>isExtensible</code> trap consulted</th><td>Not in 158 + flag; in 161 with feature (showcase)</td><td>Unknown</td><td>Unknown</td><td>No</td><td>Unknown</td></tr>
+          <tr><th scope="row">Static private elements (ClassDefinitionEvaluation): unchanged</th><td>Unchanged</td><td>Unchanged</td><td>Unchanged</td><td>Unchanged</td><td>Unchanged</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/javascript/classes.json" target="_blank" rel="noopener"><code>classes.private_class_fields</code></a> (base feature, BCD 8.1.13)</th><td>74</td><td>74</td><td>79</td><td>90</td><td>14.1</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/javascript/classes.json" target="_blank" rel="noopener"><code>classes.private_class_methods</code></a> (base feature, BCD 8.1.13)</th><td>84</td><td>84</td><td>84</td><td>90</td><td>15</td></tr>
+          <tr><th scope="row"><code>WeakSet</code> / <code>WeakMap</code> (migration target)</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>&ldquo;162 target&rdquo; is the ChromeStatus shipping milestone for desktop, Android and WebView, not a released version. &ldquo;Flag in 158+&rdquo; means <code>--js-flags=--js-nonextensible-applies-to-private</code>, which gendn verified in Chrome for Testing 158.0.8127.88. The base-feature rows come from <a href="https://github.com/mdn/browser-compat-data/blob/main/javascript/classes.json" target="_blank" rel="noopener">BCD <code>javascript/classes.json</code></a>; Edge mirrors Chrome, so Edge 79 is the first Chromium Edge. Firefox has no standards signal on ChromeStatus. Safari is &ldquo;In development&rdquo; per <a href="https://github.com/WebKit/WebKit/pull/71267" target="_blank" rel="noopener">WebKit PR 71267</a>. gendn could not open that PR because github.com returned 403 through the proxy, so it is cited as ChromeStatus records it. MDN&rsquo;s <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_properties" target="_blank" rel="noopener">Private properties</a> page currently says <code>Object.freeze()</code> and <code>Object.seal()</code> &ldquo;have no effect on private elements&rdquo;. Under this change that stays true for existing elements but not for adding new ones.</p>
+    <span class="citation">Source: <a href="https://chromestatus.com/api/v0/features/5166974027038720" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/javascript/classes.json" target="_blank" rel="noopener">BCD javascript/classes.json</a>; <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/proxy-trap-order/" target="_blank" rel="noopener">showcase proxy-trap-order</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">security &amp; privacy</h2>
+    <p>The change tightens an integrity guarantee and exposes no new data. After <code>Object.freeze(obj)</code>, code that does not already hold a private name can no longer attach hidden state to <code>obj</code> through PrivateFieldAdd or InitializeInstanceElements. Code that freezes objects to protect them can therefore rely on frozen objects having a fixed set of private elements. Static private elements were never a vector, because the constructor is not exposed during definition.</p>
+    <p>One new observation point exists: a Proxy&rsquo;s <code>isExtensible</code> trap now runs when a class stamps private elements on the proxy, so a proxy can detect, and veto, that a class with private elements was applied to it. Private names stay unobservable. Branding with <code>WeakSet</code> or <code>WeakMap</code> keeps the same privacy as private fields, because the collection is only reachable to code that holds it. The Intent records no security risks, and ChromeStatus lists no security or privacy review for this language change.</p>
+    <span class="citation">Source: <a href="https://github.com/tc39/proposal-nonextensible-applies-to-private" target="_blank" rel="noopener">proposal README</a>; <a href="https://groups.google.com/a/chromium.org/g/blink-dev/c/coJBsHCVVBc/m/Vz_BuQ0dCgAJ" target="_blank" rel="noopener">Intent to Ship (risks)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="spec-caption">
+      <table class="doc-table">
+        <caption id="spec-caption">Specifications</caption>
+        <thead><tr><th scope="col">Specification</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://tc39.es/proposal-nonextensible-applies-to-private/" target="_blank" rel="noopener">Disallow Adding New Private Fields to Non-extensible Objects</a> (diff against ECMA-262)</td><td>TC39 Stage&nbsp;3 draft, October 7, 2026</td></tr>
+          <tr><td><a href="https://html.spec.whatwg.org/multipage/webappapis.html#the-hostensurecanaddprivateelement-implementation" target="_blank" rel="noopener">HTML &sect;8.1.6.1 HostEnsureCanAddPrivateElement</a></td><td>Living Standard (unchanged; runs before the new check)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>gendn found no merged ECMA-262 pull request for the proposal. Stage&nbsp;4 integration is still to come, and github.com could not be searched through the proxy.</p>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="https://chromestatus.com/feature/5166974027038720" target="_blank" rel="noopener">Chrome Platform Status &mdash; Disallow adding new private fields to non-extensible objects</a></li>
+      <li><a href="https://github.com/tc39/proposal-nonextensible-applies-to-private" target="_blank" rel="noopener">Explainer: tc39/proposal-nonextensible-applies-to-private</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_properties" target="_blank" rel="noopener">MDN &mdash; Private properties</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/preventExtensions" target="_blank" rel="noopener">MDN &mdash; Object.preventExtensions()</a></li>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/disallow-adding-new-private-fields-to-non-extensible-objects/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; all demos for this feature</a></li>
+      <li><a href="https://issues.chromium.org/issues/408032143" target="_blank" rel="noopener">Chromium tracking issue 408032143</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
