@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Creating always-on-top windows — Chrome 162 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 44rem; }
+    .compat-table th, .compat-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+    .param-table { min-width: 34rem; }
+    .example-embed { margin: 1.5rem 0; }
+    .example-embed iframe { display: block; inline-size: 100%; max-inline-size: 100%; }
+    .example-embed figcaption { font-size: 0.85rem; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v162/">&larr; Chrome 162 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v162 &middot; window management &middot; enabled by default on desktop (target milestone; still a test-only flag on Chromium main)</p>
+    <h1>Creating always-on-top windows</h1>
+    <p class="lede">Adding the <code>alwaysOnTop</code> token to the features string of <code>window.open()</code> asks the browser to open a standalone popup window that the operating system keeps above other, non-always-on-top windows. The new read-only <code>Window.alwaysOnTopPopup</code> boolean tells the page (or the opener holding a reference) whether the request was honoured. Elevation needs the <code>window-management</code> permission and permissions policy; when either is missing, or the window is not a popup, the browser silently opens an ordinary popup. Unlike Document Picture-in-Picture, the pinned window has its own lifecycle and survives its opener closing or navigating.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability &mdash; not Baseline. No browser enables always-on-top popups by default today; Chrome 162 desktop is the ChromeStatus target (checked 2026-12-20)</p>
+      <ul class="baseline-browsers">
+        <li class="limited">Chrome &middot; 162 target, desktop only (<a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">ChromeStatus</a>); test-only flag on main</li>
+        <li class="limited">Edge &middot; Chromium-based; no separate signal</li>
+        <li class="limited">Firefox &middot; No signal (<a href="https://github.com/mozilla/standards-positions/issues/1478" target="_blank" rel="noopener">#1478</a>)</li>
+        <li class="limited">Safari &middot; No signal (<a href="https://github.com/WebKit/standards-positions/issues/737" target="_blank" rel="noopener">#737</a>)</li>
+      </ul>
+      <p>ChromeStatus tags this entry with the <a href="https://webstatus.dev/features/window-management" target="_blank" rel="noopener"><code>window-management</code> web-feature</a>, which is <strong>Limited availability</strong> on <a href="https://api.webstatus.dev/v1/features/window-management" target="_blank" rel="noopener">webstatus.dev</a> (Chrome and Edge only). That web-feature describes the older multi-screen surface (<code>getScreenDetails()</code>); it does not yet record <code>alwaysOnTop</code>. MDN has no page for <code>Window.alwaysOnTopPopup</code> (HTTP 404 on <code>/en-US/docs/Web/API/Window/alwaysOnTopPopup</code>) and its <code>window.open()</code> page does not mention <code>alwaysOnTop</code> (checked 2026-12-20), which is why gendn carries the full reference. See <a href="#browser-compatibility">Browser compatibility</a>.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Chrome 162 is a target milestone (dev channel today) &mdash; the feature is still behind a flag on Chromium main.</strong>
+    <p>The <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a> files this feature under <em>Enabled by default</em> for desktop. On 2026-12-20, though, the <code>WindowOpenAlwaysOnTop</code> entry in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a> is still <code>status: "test"</code> on Windows, macOS, Linux and ChromeOS (and absent on Android), and ChromeStatus records no Intent to Ship thread. No build turns it on by default yet, so treat 162 as a target that can move and expect the surface to change. To try it on desktop Chrome now, enable <code>chrome://flags/#window-open-always-on-top</code> (&ldquo;Always-on-top popups&rdquo;), or launch Chrome with <code>--enable-features=WindowOpenAlwaysOnTop</code>. Then grant the <code>window-management</code> permission to your origin. The flag is not offered on Android.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it exists</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#always-on-top-feature">The <code>alwaysOnTop</code> feature</a></li>
+      <li><a href="#always-on-top-popup"><code>alwaysOnTopPopup</code></a></li>
+      <li><a href="#gating">Permission and policy gating</a></li>
+      <li><a href="#move-resize">Move and resize rules</a></li>
+      <li><a href="#fullscreen">Fullscreen is disabled</a></li>
+      <li><a href="#context">Context and exposure</a></li>
+      <li><a href="#lifecycle">Lifecycle</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+      <li><a href="#see-also">See also</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="glance-caption">
+      <table class="doc-table">
+        <caption id="glance-caption">Chrome 162 status and primary sources for always-on-top popup windows</caption>
+        <tbody>
+          <tr><th scope="row">Status in Chrome 162</th><td>Listed under <em>Enabled by default</em> in the <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a>; desktop 162 is the shipping target (<a href="https://chromestatus.com/api/v0/features/5200904761507840" target="_blank" rel="noopener">API record</a>). Android, WebView and iOS: not planned. 162 is the dev channel on 2026-12-20 (stable 2027-02-02 per the <a href="https://chromestatus.com/api/v0/channels" target="_blank" rel="noopener">channels API</a>)</td></tr>
+          <tr><th scope="row">Runtime flag on main</th><td><code>WindowOpenAlwaysOnTop</code> &mdash; <code>status: "test"</code> on Win, Mac, Linux and ChromeOS, <code>""</code> elsewhere (<a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>)</td></tr>
+          <tr><th scope="row">chrome://flags</th><td><code>#window-open-always-on-top</code>, desktop only (<a href="https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/about_flags.cc" target="_blank" rel="noopener">about_flags.cc</a>; added in <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8518645" target="_blank" rel="noopener">CL 8518645</a>)</td></tr>
+          <tr><th scope="row">Specification</th><td><a href="https://w3c.github.io/window-management/#concept-always-on-top-popup-window" target="_blank" rel="noopener">Window Management &sect;2.13 Always-on-top popup window</a> (Editor&rsquo;s Draft; ChromeStatus maturity &ldquo;Working draft&rdquo;)</td></tr>
+          <tr><th scope="row">Chromium IDL and parser</th><td><a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/frame/window.idl" target="_blank" rel="noopener">core/frame/window.idl</a> &middot; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/page/create_window.cc" target="_blank" rel="noopener">core/page/create_window.cc</a></td></tr>
+          <tr><th scope="row">Explainer</th><td><a href="https://github.com/w3c/window-management/blob/main/EXPLAINER_always_on_top.md" target="_blank" rel="noopener">Creating Always-On-Top Windows</a> &middot; <a href="https://github.com/w3c/window-management/blob/main/security_and_privacy_always_on_top.md" target="_blank" rel="noopener">security and privacy questionnaire</a> &middot; original proposal <a href="https://github.com/w3c/window-management/issues/10" target="_blank" rel="noopener">w3c/window-management#10</a></td></tr>
+          <tr><th scope="row">Intents</th><td><a href="https://groups.google.com/a/chromium.org/d/msgid/blink-dev/CAGyVZ8LrR3Z76HFOgmUJzJJSY7H_mZhnb02qnPiZOEuT%2B3mz2Q%40mail.gmail.com" target="_blank" rel="noopener">Intent to Prototype</a>; no Intent to Ship thread is recorded on ChromeStatus (checked 2026-12-20)</td></tr>
+          <tr><th scope="row">Tracking bug</th><td><a href="https://issues.chromium.org/issues/546631275" target="_blank" rel="noopener">issues.chromium.org/546631275</a></td></tr>
+          <tr><th scope="row">Standards positions</th><td>Mozilla: <a href="https://github.com/mozilla/standards-positions/issues/1478" target="_blank" rel="noopener">#1478</a> (no signal; skeptical comment on <a href="https://github.com/whatwg/html/issues/13423" target="_blank" rel="noopener">whatwg/html#13423</a>) &middot; WebKit: <a href="https://github.com/WebKit/standards-positions/issues/737" target="_blank" rel="noopener">#737</a> (no signal) &middot; TAG: <a href="https://github.com/w3ctag/design-reviews/issues/1302" target="_blank" rel="noopener">design review #1302</a> (pending)</td></tr>
+          <tr><th scope="row">Web platform tests</th><td><a href="https://wpt.fyi/results/window-management" target="_blank" rel="noopener">window-management/always-on-top*.tentative.https.window.js</a></td></tr>
+          <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">5200904761507840 &mdash; Creating always-on-top windows</a> (<a href="https://chromestatus.com/api/v0/features/5200904761507840" target="_blank" rel="noopener">API record</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="why">why it exists</h2>
+    <p>Meeting note-takers, timers, live telemetry dashboards, calculators and translators are tools people want pinned above other desktop apps. Today a page can only get an always-on-top window from <a href="https://wicg.github.io/document-picture-in-picture/" target="_blank" rel="noopener">Document Picture-in-Picture</a>, and that window is a child of the opener tab: it closes as soon as the tab closes or navigates, so users have to keep a &ldquo;hostage&rdquo; tab open just to anchor the floating view. The alternative is shipping the app inside Electron for <code>BrowserWindow.setAlwaysOnTop()</code>. An always-on-top <em>popup</em> is a normal top-level browsing context with its own lifecycle: the user can close or navigate the opener and the pinned tool stays.</p>
+    <span class="citation">Source: <a href="https://github.com/w3c/window-management/blob/main/EXPLAINER_always_on_top.md" target="_blank" rel="noopener">explainer &sect;1&ndash;2 and &sect;6</a>; <a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">ChromeStatus motivation (5200904761507840)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>The feature has two parts: a new token in the <code>features</code> string argument of the existing <code>window.open(url, target, features)</code> method, and one new attribute on <code>Window</code>. The Window Management Editor&rsquo;s Draft declares the attribute in its <code>partial interface Window</code>; Chromium&rsquo;s IDL on main adds it to <code>Window</code> behind the <code>WindowOpenAlwaysOnTop</code> runtime flag:</p>
+    <pre><code data-doc-test="idl">// Window Management, §3.2 Extensions to the Window interface (excerpt)
+partial interface Window {
+  readonly attribute boolean alwaysOnTopPopup;
+};
+
+// third_party/blink/renderer/core/frame/window.idl (Chromium main)
+[RuntimeEnabled=WindowOpenAlwaysOnTop, MeasureAs=WindowAlwaysOnTopPopup] readonly attribute boolean alwaysOnTopPopup;</code></pre>
+    <p>The request itself is a features-string token, so it has no IDL of its own:</p>
+    <pre><code data-doc-test="js">const popup = window.open(url, target, "alwaysOnTop");          // token alone
+const popup2 = window.open(url, target, "width=320,height=240,alwaysOnTop=true");
+const isPinned = popup2 ? popup2.alwaysOnTopPopup : false;     // read the result</code></pre>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#api-window-alwaysontoppopup-attribute" target="_blank" rel="noopener">Window Management &sect;3.2.7</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/frame/window.idl" target="_blank" rel="noopener">Chromium window.idl</a>; <a href="https://github.com/w3c/window-management/blob/main/EXPLAINER_always_on_top.md" target="_blank" rel="noopener">explainer &sect;3</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="members">Reference</h2>
+
+    <h3 id="always-on-top-feature">The <code>alwaysOnTop</code> window feature</h3>
+    <p>A token in the third argument of <code>window.open()</code>. When the call creates a new popup and the gating checks pass, the new top-level traversable&rsquo;s <em>is-always-on-top-popup</em> flag is set to true and the browser asks the window manager to keep it above other non-always-on-top windows.</p>
+    <h4 id="always-on-top-feature-syntax">Syntax</h4>
+    <pre><code data-doc-test="js">window.open(url, target, "alwaysOnTop");
+window.open(url, target, "alwaysOnTop=true");
+window.open(url, target, "popup,width=360,height=200,alwaysOnTop=yes");</code></pre>
+    <h4 id="always-on-top-feature-value">Value</h4>
+    <p>The token is matched case-insensitively (Chromium lower-cases the whole features string, so <code>alwaysOnTop</code>, <code>alwaysontop</code> and <code>ALWAYSONTOP</code> are the same key). Its value is read with HTML&rsquo;s <a href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-window-open-features-parse-boolean" target="_blank" rel="noopener">parse a boolean feature</a> rules via <a href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window-feature-is-set" target="_blank" rel="noopener">check if a window feature is set</a> with a default of false:</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="aot-value-caption">
+      <table class="doc-table param-table">
+        <caption id="aot-value-caption">How the <code>alwaysOnTop</code> token&rsquo;s value is parsed</caption>
+        <thead><tr><th scope="col">Written as</th><th scope="col">Parsed as</th></tr></thead>
+        <tbody>
+          <tr><td><code>alwaysOnTop</code> (no value), <code>alwaysOnTop=</code>, <code>alwaysOnTop=yes</code>, <code>alwaysOnTop=true</code></td><td>true</td></tr>
+          <tr><td><code>alwaysOnTop=1</code> or any other integer that is not 0</td><td>true</td></tr>
+          <tr><td><code>alwaysOnTop=0</code>, <code>alwaysOnTop=no</code>, <code>alwaysOnTop=false</code>, any non-integer text</td><td>false (non-integers parse as an error, which becomes 0)</td></tr>
+          <tr><td>token absent</td><td>false</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Only a <strong>popup</strong> can be pinned. HTML&rsquo;s <a href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#popup-window-is-requested" target="_blank" rel="noopener">check if a popup window is requested</a> decides that: any non-empty features string without <code>location</code> and <code>toolbar</code> is a popup, so <code>"alwaysOnTop"</code> on its own already requests one, while <code>popup=no</code> (or <code>popup=0</code>) forces a tab and therefore drops the request. The <code>target</code> must also create a <em>new</em> window: reusing an existing named window (for example a second <code>window.open(url, "tool", "alwaysOnTop")</code> while <code>"tool"</code> is open) navigates that window and does not change its pinned state. <code>noopener</code> and <code>noreferrer</code> still work, but make <code>window.open()</code> return <code>null</code>, so only the popup itself can read <code>alwaysOnTopPopup</code>.</p>
+    <h4 id="always-on-top-feature-return">Return value</h4>
+    <p>The token does not change what <code>window.open()</code> returns: a <code>WindowProxy</code> for the new popup (or <code>null</code> with <code>noopener</code>/<code>noreferrer</code> or when the popup blocker refuses). Whether <code>alwaysOnTop</code> was honoured is observable only through <a href="#always-on-top-popup"><code>alwaysOnTopPopup</code></a> on the returned window, which the window open steps set before <code>window.open()</code> returns (it read <code>true</code> from the opener in Chrome 158 with the flag on and permission granted, measured 2026-12-20). On screen, the popup is drawn with Chromium&rsquo;s non-spoofable floating frame (origin and close button, no back-to-tab button), the same frame Document Picture-in-Picture uses.</p>
+    <h4 id="always-on-top-feature-exceptions">Exceptions</h4>
+    <p>The <code>alwaysOnTop</code> token never throws and never makes <code>window.open()</code> reject the call: every failure path is a <strong>silent fallback</strong> to a standard popup (<code>alwaysOnTopPopup === false</code>). The fallbacks are: the window is not a popup or is not newly created; the opener document is not allowed to use the <code>window-management</code> policy-controlled feature; the permission state is not <code>"granted"</code>; or an implementation-defined limit applies (per-origin concurrency, mutual exclusion with Picture-in-Picture, a user override that opens a tab, or a window manager without always-on-top support, such as some Wayland compositors). Existing <code>window.open()</code> errors are unchanged: a <code>SyntaxError</code> <code>DOMException</code> for an unparsable URL, and <code>null</code> when popups are blocked for want of transient user activation. Browsers without the feature ignore the unknown token and open an ordinary popup.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#api-window-open-method-definition-changes" target="_blank" rel="noopener">Window Management &sect;3.2.9 Window.open() changes</a>; <a href="https://w3c.github.io/window-management/#check-if-an-always-on-top-popup-window-is-requested" target="_blank" rel="noopener">check if an always-on-top popup window is requested</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/page/create_window.cc" target="_blank" rel="noopener">create_window.cc</a> (feature-string parser); <a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">ChromeStatus interop and security notes</a>.</span>
+
+    <h3 id="always-on-top-popup"><code>Window.alwaysOnTopPopup</code></h3>
+    <p>A read-only boolean on every <code>Window</code> that reflects whether that window&rsquo;s top-level traversable is an always-on-top popup.</p>
+    <h4 id="always-on-top-popup-syntax">Syntax</h4>
+    <pre><code data-doc-test="js">const pinned = window.alwaysOnTopPopup;   // inside the popup
+const pinned2 = popup.alwaysOnTopPopup;   // from the opener, via the returned WindowProxy</code></pre>
+    <h4 id="always-on-top-popup-value">Value</h4>
+    <p>A <code>boolean</code>. The getter steps are: let <var>navigable</var> be this window&rsquo;s navigable; if <var>navigable</var> is null or is not a top-level traversable, return <code>false</code>; otherwise return its <em>is-always-on-top-popup</em> flag. In practice <code>alwaysOnTopPopup</code> is:</p>
+    <ul>
+      <li><code>true</code> in a popup that was opened with <code>alwaysOnTop</code> and passed every check;</li>
+      <li><code>false</code> in ordinary tabs and windows, in fallback popups, and in every <code>&lt;iframe&gt;</code> and fenced frame, even inside a pinned popup (Chromium restricts it to the outermost main frame, <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8959049" target="_blank" rel="noopener">CL 8959049</a>);</li>
+      <li><code>false</code> once the window is closed or detached (its navigable is null).</li>
+    </ul>
+    <p>The attribute has no setter; assigning to it in non-strict code is ignored. Because <code>Window</code> is a <code>[Global]</code> interface, WebIDL puts the attribute on the window object itself, not on <code>Window.prototype</code>: <code>'alwaysOnTopPopup' in window</code> is the working feature test, while the explainer&rsquo;s <code>'alwaysOnTopPopup' in Window.prototype</code> returns <code>false</code> even when the feature is on (measured in Chrome 158 with the flag on, 2026-12-20).</p>
+    <h4 id="always-on-top-popup-exceptions">Exceptions</h4>
+    <p>Reading <code>alwaysOnTopPopup</code> never throws in the same origin. Unlike <code>closed</code> or <code>focus()</code>, it is <strong>not</strong> marked <code>[CrossOrigin]</code> in Chromium&rsquo;s IDL, so reading <code>popup.alwaysOnTopPopup</code> after the popup has navigated to another origin throws a <code>SecurityError</code> <code>DOMException</code>, like any other same-origin-only <code>Window</code> member. Read it before the popup leaves your origin, or post the value back with <code>postMessage()</code>. When the flag is off the property is simply absent and reads as <code>undefined</code>.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#api-window-alwaysontoppopup-attribute" target="_blank" rel="noopener">Window Management &sect;3.2.7 getter steps</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/frame/window.idl" target="_blank" rel="noopener">Chromium window.idl</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8545943" target="_blank" rel="noopener">CL 8545943</a> (rename from <code>alwaysOnTop</code>); <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8959049" target="_blank" rel="noopener">CL 8959049</a>.</span>
+
+    <h3 id="gating">Permission and permissions-policy gating</h3>
+    <p>The spec&rsquo;s <em>check if an always-on-top popup window is requested</em> algorithm runs inside HTML&rsquo;s window open steps for new windows, right after the popup decision, and returns the value stored in <em>is-always-on-top-popup</em>.</p>
+    <h4 id="gating-syntax">Syntax</h4>
+    <pre><code data-doc-test="js">// Ask for the window-management permission (needs a user gesture to prompt)
+await window.getScreenDetails();
+const { state } = await navigator.permissions.query({ name: "window-management" });</code></pre>
+    <pre><code data-doc-test="html">&lt;!-- A cross-origin iframe needs the policy delegated to it --&gt;
+&lt;iframe src="https://tool.example/" allow="window-management"&gt;&lt;/iframe&gt;</code></pre>
+    <h4 id="gating-inputs">Inputs</h4>
+    <p>The algorithm takes the new popup&rsquo;s browsing context, the <em>source document</em> (the document that called <code>window.open()</code>) and the tokenized features. Its steps, in order:</p>
+    <ol>
+      <li>If the new browsing context is not a popup, return false.</li>
+      <li>Read <code>alwaysontop</code> with a default of false; if false, return false.</li>
+      <li>If the source document is not allowed to use the <code>window-management</code> policy-controlled feature (default allowlist <code>'self'</code>), return false.</li>
+      <li>If the current <code>window-management</code> permission state for the source document&rsquo;s settings object is not <code>"granted"</code>, return false. <code>"prompt"</code> counts as not granted: <code>window.open()</code> never shows the permission prompt itself.</li>
+      <li>Optionally return false for implementation-defined limits or overrides.</li>
+      <li>Return true.</li>
+    </ol>
+    <p>Chromium checks the permission against the <em>opener</em> frame (<a href="https://chromium-review.googlesource.com/c/chromium/src/+/8856014" target="_blank" rel="noopener">CL 8856014</a>) and enforces it in the browser process, so a compromised renderer cannot skip it. Standard popup rules still apply first: <code>window.open()</code> needs transient user activation or the site&rsquo;s popups content setting.</p>
+    <h4 id="gating-outputs">Outputs</h4>
+    <p>A boolean stored on the new top-level traversable and exposed as <code>alwaysOnTopPopup</code>. Measured in Chrome 158 (new headless, <code>--enable-features=WindowOpenAlwaysOnTop</code>, 2026-12-20): with <code>window-management</code> at <code>"prompt"</code> the popup opened with <code>alwaysOnTopPopup === false</code>; after granting it, the same call returned <code>true</code> from both the opener and the popup; adding <code>popup=no</code> opened a tab with <code>false</code>.</p>
+    <h4 id="gating-errors">Errors</h4>
+    <p>The gating adds no exception: a denied, unprompted or policy-blocked <code>window-management</code> state is reported only as <code>alwaysOnTopPopup === false</code>. Errors come only from the separate permission request: <code>getScreenDetails()</code> rejects with a <code>NotAllowedError</code> <code>DOMException</code> when the user denies the permission or policy blocks it. Recover by keeping the fallback popup or switching to Document Picture-in-Picture.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#check-if-an-always-on-top-popup-window-is-requested" target="_blank" rel="noopener">check if an always-on-top popup window is requested</a>; <a href="https://w3c.github.io/window-management/#api-permission-api-integration" target="_blank" rel="noopener">&sect;3.7 Permission API integration</a>; <a href="https://w3c.github.io/window-management/#api-permission-policy-integration" target="_blank" rel="noopener">&sect;3.8 Permission Policy integration</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8856014" target="_blank" rel="noopener">CL 8856014</a>.</span>
+
+    <h3 id="move-resize">Move and resize rules for pinned popups</h3>
+    <p>To stop a pinned window from chasing the cursor or growing over system UI, the spec changes the CSSOM View window-geometry methods when the window&rsquo;s top-level traversable is an always-on-top popup.</p>
+    <h4 id="move-resize-syntax">Syntax</h4>
+    <pre><code data-doc-test="js">window.moveTo(x, y);        // ignored in a pinned popup
+window.moveBy(dx, dy);      // ignored in a pinned popup
+window.resizeTo(w, h);      // needs transient user activation, consumes it
+window.resizeBy(dw, dh);    // needs transient user activation, consumes it</code></pre>
+    <h4 id="move-resize-inputs">Inputs</h4>
+    <p>The arguments are the usual CSS-pixel numbers of <a href="https://drafts.csswg.org/cssom-view/#dom-window-resizeto" target="_blank" rel="noopener">CSSOM View</a>. What matters is the state of the calling window: <code>moveTo()</code>/<code>moveBy()</code> are affected whenever <code>alwaysOnTopPopup</code> is true; <code>resizeTo()</code>/<code>resizeBy()</code> additionally look at the window&rsquo;s transient user activation. Chromium also clamps the popup&rsquo;s initial and resized bounds to the same minimum and maximum desktop sizes as Document Picture-in-Picture (<a href="https://chromium-review.googlesource.com/c/chromium/src/+/8853746" target="_blank" rel="noopener">CL 8853746</a>), so the <code>width</code>/<code>height</code> features are an upper request, not a guarantee.</p>
+    <h4 id="move-resize-outputs">Outputs</h4>
+    <p><code>moveTo()</code> and <code>moveBy()</code> return without moving the window. <code>resizeTo()</code> and <code>resizeBy()</code>, with activation, consume the activation and then resize (within the clamp). Ordinary popups and tabs are unaffected. The user can still move, resize and minimise the window with the window manager.</p>
+    <h4 id="move-resize-errors">Errors</h4>
+    <p><code>resizeTo()</code> and <code>resizeBy()</code> throw a <code>NotAllowedError</code> <code>DOMException</code> when called in a pinned popup without transient user activation; call them from a click or key handler. <code>moveTo()</code>/<code>moveBy()</code> fail silently. Chromium enforces both rules in Blink and again in the browser process (<a href="https://chromium-review.googlesource.com/c/chromium/src/+/8734902" target="_blank" rel="noopener">CL 8734902</a>, <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8969007" target="_blank" rel="noopener">CL 8969007</a>). Builds older than those CLs behave differently: in Chrome 158 with the flag, <code>resizeTo()</code> without a gesture did not throw when we measured on 2026-12-20. Code for the specified rules, not for those builds.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#api-window-attribute-and-method-definition-changes" target="_blank" rel="noopener">Window Management &sect;3.2.8</a>; <a href="https://drafts.csswg.org/cssom-view/#dom-window-resizeto" target="_blank" rel="noopener">CSSOM View resizeTo()</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8734902" target="_blank" rel="noopener">CL 8734902</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8853746" target="_blank" rel="noopener">CL 8853746</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8969007" target="_blank" rel="noopener">CL 8969007</a>.</span>
+
+    <h3 id="fullscreen">Fullscreen is disabled in pinned popups</h3>
+    <p>The Window Management draft patches Fullscreen&rsquo;s <a href="https://fullscreen.spec.whatwg.org/#fullscreen-is-supported" target="_blank" rel="noopener">fullscreen is supported</a> so that it returns false for any document whose top-level traversable is an always-on-top popup, including documents in descendant frames.</p>
+    <h4 id="fullscreen-syntax">Syntax</h4>
+    <pre><code data-doc-test="js">document.fullscreenEnabled;            // false in a pinned popup and its iframes
+await element.requestFullscreen();     // rejects with TypeError there</code></pre>
+    <h4 id="fullscreen-inputs">Inputs</h4>
+    <p>No new arguments. The restriction depends only on the top-level traversable&rsquo;s pinned state, so it applies to same-origin and cross-origin iframes (including out-of-process iframes) inside the pinned popup, and survives cross-origin navigations of the popup.</p>
+    <h4 id="fullscreen-outputs">Outputs</h4>
+    <p><code>document.fullscreenEnabled</code> returns <code>false</code>; <code>requestFullscreen()</code> returns a rejected promise and the element does not enter fullscreen.</p>
+    <h4 id="fullscreen-errors">Errors</h4>
+    <p><code>requestFullscreen()</code> rejects with a <code>TypeError</code> (Fullscreen&rsquo;s existing response when fullscreen is not supported). Check <code>document.fullscreenEnabled</code> before showing a fullscreen button in a pinned tool. Chromium landed this in <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8958272" target="_blank" rel="noopener">CL 8958272</a> (2026-12-17); Chrome 158 with the flag still reported <code>fullscreenEnabled === true</code> when we measured on 2026-12-20.</p>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#api-extensions-to-fullscreen-options" target="_blank" rel="noopener">Window Management &sect;3.5</a>; <a href="https://fullscreen.spec.whatwg.org/#fullscreen-is-supported" target="_blank" rel="noopener">Fullscreen: fullscreen is supported</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8958272" target="_blank" rel="noopener">CL 8958272</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="context">Context and exposure</h2>
+    <ul>
+      <li><strong>Platforms:</strong> desktop Chrome only (Windows, macOS, Linux, ChromeOS). <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8946751" target="_blank" rel="noopener">CL 8946751</a> scoped the runtime feature to desktop, so on Android the token is ignored and <code>alwaysOnTopPopup</code> does not exist.</li>
+      <li><strong>Receiver:</strong> <code>alwaysOnTopPopup</code> is on <code>Window</code> (not workers). The token is read by <code>window.open()</code> on any window, but only a top-level popup can be pinned.</li>
+      <li><strong>Secure context:</strong> the attribute is not <code>[SecureContext]</code>, but the <code>window-management</code> permission can only be requested from a secure context (<code>getScreenDetails()</code> is <code>[SecureContext]</code>), so in practice pinning works only from HTTPS or localhost pages.</li>
+      <li><strong>Permissions policy:</strong> <code>window-management</code>, default allowlist <code>'self'</code>. A cross-origin iframe needs <code>allow="window-management"</code> and must ask for the permission itself.</li>
+      <li><strong>User activation:</strong> the usual popup-blocker rule for <code>window.open()</code>, plus activation for <code>resizeTo()</code>/<code>resizeBy()</code> inside the popup.</li>
+      <li><strong>Prerequisite permission:</strong> one grant of <code>window-management</code> covers both multi-screen placement and always-on-top; sites that already use <code>getScreenDetails()</code> get no new prompt.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#api-permission-policy-integration" target="_blank" rel="noopener">Window Management &sect;3.8</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8946751" target="_blank" rel="noopener">CL 8946751</a>; <a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">ChromeStatus ergonomics notes</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="lifecycle">Lifecycle</h2>
+    <ol>
+      <li><strong>Decided at creation.</strong> The spec sets <em>is-always-on-top-popup</em> only in the window open steps for a new window and defines no step that recomputes it, so the result of the permission and policy checks is fixed for that window. The spec does not say what happens to an open pinned popup if <code>window-management</code> is revoked later; to apply a changed permission, close and reopen the popup.</li>
+      <li><strong>Independent of the opener.</strong> The popup is its own top-level traversable. Closing or navigating the opener tab does not close it, and the popup can navigate on its own; the pinned state persists across its navigations, including cross-origin and COOP-severed ones (WPT <code>always-on-top-iframe-and-navigation.tentative.https.window.js</code>).</li>
+      <li><strong>Reuse.</strong> A later <code>window.open()</code> that targets the popup&rsquo;s name navigates it and leaves its state alone. A second call with a fresh target creates a second window; the browser may cap how many pinned popups one origin has.</li>
+      <li><strong>User control.</strong> The user can minimise, move, resize and close it at any time; the page cannot move it and can resize it only with activation.</li>
+      <li><strong>End.</strong> <code>popup.close()</code> or the frame&rsquo;s close button closes it. Afterwards <code>popup.closed</code> is <code>true</code> and <code>popup.alwaysOnTopPopup</code> reads <code>false</code>.</li>
+      <li><strong>Z-order.</strong> The order between several always-on-top windows, and their behaviour over OS fullscreen apps or across virtual desktops, is left to the browser and window manager.</li>
+    </ol>
+    <span class="citation">Source: <a href="https://w3c.github.io/window-management/#concept-always-on-top-popup-window" target="_blank" rel="noopener">Window Management &sect;2.13</a>; <a href="https://github.com/w3c/window-management/blob/main/EXPLAINER_always_on_top.md" target="_blank" rel="noopener">explainer &sect;3 Expected Behavior</a>; <a href="https://wpt.fyi/results/window-management" target="_blank" rel="noopener">WPT window-management</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/creating-always-on-top-windows/start/"
+        title="Live example — Open a pinned popup" loading="lazy" width="100%" height="560"
+        style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live example: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/creating-always-on-top-windows/start/" target="_blank" rel="noopener">Open a pinned popup</a> requests <code>window-management</code>, opens a popup with <code>alwaysOnTop</code> and reads <code>alwaysOnTopPopup</code>. The embed is sandboxed without <code>allow-popups</code> and without the permission delegated, so it can only report state here; open it in its own tab (desktop Chrome with the flag) to pin a window. More concepts: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/creating-always-on-top-windows/floating-timer/" target="_blank" rel="noopener">A floating timer that outlives its tab</a> and <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/creating-always-on-top-windows/limits-lab/" target="_blank" rel="noopener">Limits lab</a>.<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/creating-always-on-top-windows/start/" target="_blank" rel="noopener">chrome-platform-showcase</a></span></figcaption>
+    </figure>
+
+    <h3 id="example-progressive">Open a pinned tool with fallbacks</h3>
+    <p>Feature-detect on <code>window</code>, ask for <code>window-management</code> only from a click, then confirm with <code>alwaysOnTopPopup</code> and fall back to Document Picture-in-Picture or a plain popup.</p>
+    <pre><code data-doc-test="js-module">const TOOL_URL = "/tool.html";
+const FEATURES = "popup,width=360,height=220";
+
+async function canPinWindows() {
+  if (!("alwaysOnTopPopup" in window)) return false;     // not Window.prototype
+  try {
+    let { state } = await navigator.permissions.query({ name: "window-management" });
+    if (state === "prompt") {
+      await window.getScreenDetails();                      // shows the prompt
+      ({ state } = await navigator.permissions.query({ name: "window-management" }));
+    }
+    return state === "granted";
+  } catch {
+    return false;                                           // NotAllowedError, policy, unsupported
+  }
+}
+
+document.querySelector("#pin").addEventListener("click", async () => {
+  const pin = await canPinWindows();
+  const popup = window.open(TOOL_URL, "", pin ? `${FEATURES},alwaysOnTop` : FEATURES);
+  if (popup?.alwaysOnTopPopup) return;                    // pinned, independent lifecycle
+
+  if (popup) popup.close();
+  if ("documentPictureInPicture" in window) {
+    const pip = await documentPictureInPicture.requestWindow({ width: 360, height: 220 });
+    const frame = pip.document.createElement("iframe");
+    frame.src = TOOL_URL;
+    frame.style.cssText = "border:0;inline-size:100%;block-size:100%";
+    pip.document.body.append(frame);
+    return;
+  }
+  window.open(TOOL_URL, "", FEATURES);                    // last resort: ordinary popup
+});</code></pre>
+    <p>The <code>await</code> calls run after the click, so a slow permission prompt can expire transient activation before <code>window.open()</code>; Chrome then blocks the popup and returns <code>null</code>. Request the permission in an earlier step (for example a settings toggle) when that matters.</p>
+
+    <h3 id="example-popup-side">Inside the popup: adapt to the pinned state</h3>
+    <pre><code data-doc-test="js-module">// tool.html
+const pinned = window.alwaysOnTopPopup === true;
+document.documentElement.dataset.pinned = String(pinned);
+
+// No fullscreen in a pinned window; hide the control instead of letting it fail.
+document.querySelector("#fullscreen").hidden = pinned || !document.fullscreenEnabled;
+
+// resizeTo needs a gesture in a pinned popup; moveTo is ignored there.
+document.querySelector("#compact").addEventListener("click", () => {
+  try {
+    window.resizeTo(320, 160);
+  } catch (err) {
+    if (err.name === "NotAllowedError") console.warn("resize needs a user gesture");
+    else throw err;
+  }
+});
+
+// Keep talking to the app after the opener tab closes.
+const channel = new BroadcastChannel("timer");
+channel.onmessage = ({ data }) => { document.querySelector("output").value = data; };</code></pre>
+    <span class="citation">Source: <a href="https://github.com/w3c/window-management/blob/main/EXPLAINER_always_on_top.md" target="_blank" rel="noopener">explainer &sect;4 detection snippet</a> (corrected to test <code>window</code>); <a href="https://w3c.github.io/window-management/#api-window-attribute-and-method-definition-changes" target="_blank" rel="noopener">Window Management &sect;3.2.8</a>; <a href="https://w3c.github.io/window-management/#api-extensions-to-fullscreen-options" target="_blank" rel="noopener">&sect;3.5</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+      <table class="doc-table compat-table">
+        <caption id="compat-caption">BCD 8.1.14 (main, checked 2026-12-20) has no key for <code>Window.alwaysOnTopPopup</code> or for an <code>alwaysOnTop</code> features-string token, so the always-on-top rows are labelled interim data from ChromeStatus and Chromium source. The <code>window.open()</code> rows are real BCD data, shown for the parts this feature builds on.</caption>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Chrome desktop</th><th scope="col">Edge</th><th scope="col">Chrome Android / WebView</th><th scope="col">Firefox</th><th scope="col">Safari / iOS</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>alwaysOnTop</code> feature in <code>window.open()</code></th><td>Interim: 162 target; flag <code>#window-open-always-on-top</code> today</td><td>Unknown (not in BCD; Chromium-based)</td><td>Not planned (feature scoped to desktop)</td><td>Unknown (not in BCD; no signal)</td><td>Unknown (not in BCD; no signal)</td></tr>
+          <tr><th scope="row"><code>Window.alwaysOnTopPopup</code></th><td>Interim: 162 target; flag today</td><td>Unknown (not in BCD)</td><td>Not planned</td><td>Unknown (not in BCD)</td><td>Unknown (not in BCD)</td></tr>
+          <tr><th scope="row">Move/resize restrictions and no-fullscreen rule</th><td>Interim: landed on main 2026-11-09 to 2026-12-17 (Chrome 158 with the flag predates them)</td><td>Unknown</td><td>Not planned</td><td>Unknown</td><td>Unknown</td></tr>
+          <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Window.json" target="_blank" rel="noopener"><code>Window.open</code></a> (BCD)</th><td>1</td><td>12</td><td>Yes (BCD mirrors Chrome desktop)</td><td>1</td><td>1</td></tr>
+          <tr><th scope="row"><code>open()</code> <code>popup</code> feature (BCD <code>features_parameter_popup</code>)</th><td>98</td><td>98 (mirrored)</td><td>98 (mirrored)</td><td>96</td><td>No</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Firefox and Safari ignore unknown features-string tokens, so <code>alwaysOnTop</code> degrades to an ordinary popup there and <code>'alwaysOnTopPopup' in window</code> is <code>false</code>. Document Picture-in-Picture is the closest cross-browser fallback: <a href="https://webstatus.dev/features/document-picture-in-picture" target="_blank" rel="noopener">webstatus.dev</a> lists it as available in Chrome, Edge and Firefox (Firefox since 2026-05-19), still Limited availability.</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Window.json" target="_blank" rel="noopener">BCD api/Window.json</a>; <a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">ChromeStatus 5200904761507840</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8946751" target="_blank" rel="noopener">CL 8946751</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p>A window that floats above everything and outlives its tab is a spoofing, phishing and clickjacking tool if it is cheap to get. The design keeps it expensive and visible:</p>
+    <ul>
+      <li><strong>Two gates.</strong> An explicit, revocable <code>window-management</code> permission plus the <code>window-management</code> permissions policy, on top of popup-blocker rules (transient activation or the popups setting). Without them the request silently degrades.</li>
+      <li><strong>Non-spoofable frame.</strong> Chromium always draws the floating frame with the origin and a close button; web pages cannot make the window frameless (unframed windows exist only for Isolated Web Apps).</li>
+      <li><strong>Size and position limits.</strong> Bounds are clamped like Document Picture-in-Picture; script cannot move the window and can resize it only from a user gesture; fullscreen is unavailable inside it.</li>
+      <li><strong>Frame scoping.</strong> <code>alwaysOnTopPopup</code> is <code>false</code> in subframes and fenced frames, so embedded third parties cannot learn the state.</li>
+      <li><strong>Information exposure.</strong> The attribute reveals one bit the page caused (did my request succeed), which also implies the <code>window-management</code> permission state the page can already query. It adds no new device or screen data.</li>
+      <li><strong>Limits.</strong> Browsers may cap pinned popups per origin, and may make them mutually exclusive with Picture-in-Picture windows; Chromium reuses its multi-window occlusion and clickjacking protections (<a href="https://issues.chromium.org/issues/467460499" target="_blank" rel="noopener">crbug 467460499</a>).</li>
+    </ul>
+    <span class="citation">Source: <a href="https://github.com/w3c/window-management/blob/main/security_and_privacy_always_on_top.md" target="_blank" rel="noopener">security and privacy questionnaire</a>; <a href="https://github.com/w3c/window-management/blob/main/EXPLAINER_always_on_top.md" target="_blank" rel="noopener">explainer &sect;5</a>; <a href="https://w3c.github.io/window-management/#security" target="_blank" rel="noopener">Window Management &sect;4 Security</a>; <a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">ChromeStatus security risks</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="spec-caption">
+      <table class="doc-table">
+        <caption id="spec-caption">Specifications defining always-on-top popup windows</caption>
+        <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://w3c.github.io/window-management/" target="_blank" rel="noopener">Window Management (Editor&rsquo;s Draft)</a></td><td><a href="https://w3c.github.io/window-management/#concept-always-on-top-popup-window" target="_blank" rel="noopener">&sect;2.13 Always-on-top popup window</a>, <a href="https://w3c.github.io/window-management/#api-window-alwaysontoppopup-attribute" target="_blank" rel="noopener">&sect;3.2.7 <code>alwaysOnTopPopup</code></a>, <a href="https://w3c.github.io/window-management/#api-window-attribute-and-method-definition-changes" target="_blank" rel="noopener">&sect;3.2.8</a>, <a href="https://w3c.github.io/window-management/#api-window-open-method-definition-changes" target="_blank" rel="noopener">&sect;3.2.9</a></td></tr>
+          <tr><td><a href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window-open-steps" target="_blank" rel="noopener">HTML Standard</a></td><td><a href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#popup-window-is-requested" target="_blank" rel="noopener">check if a popup window is requested</a>, <a href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-window-open-features-parse-boolean" target="_blank" rel="noopener">parse a boolean feature</a></td></tr>
+          <tr><td><a href="https://fullscreen.spec.whatwg.org/" target="_blank" rel="noopener">Fullscreen API Standard</a></td><td><a href="https://fullscreen.spec.whatwg.org/#fullscreen-is-supported" target="_blank" rel="noopener">fullscreen is supported</a> (patched by Window Management &sect;3.5)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/creating-always-on-top-windows/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; Creating always-on-top windows (3 concepts)</a></li>
+      <li><a href="/v157/popup-capability-delegation/">gendn &mdash; Popup Capability Delegation (Chrome 157)</a></li>
+      <li><a href="/v155/additional-windowing-controls/">gendn &mdash; Additional Windowing Controls (Chrome 155)</a></li>
+      <li><a href="/v158/opening-links-in-a-split-tab/">gendn &mdash; Opening links in a split tab (Chrome 158)</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/open" target="_blank" rel="noopener">MDN &mdash; <code>Window.open()</code></a> and <a href="https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API" target="_blank" rel="noopener">Document Picture-in-Picture API</a></li>
+      <li><a href="https://github.com/w3c/window-management/blob/main/EXPLAINER_always_on_top.md" target="_blank" rel="noopener">Explainer: Creating Always-On-Top Windows</a></li>
+      <li><a href="https://chromestatus.com/feature/5200904761507840" target="_blank" rel="noopener">ChromeStatus &mdash; Creating always-on-top windows (5200904761507840)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
