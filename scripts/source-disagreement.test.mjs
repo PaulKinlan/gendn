@@ -747,22 +747,13 @@ const PAGES = [
     sideB: ["No signal", "In discussion"],
     dates: ["fetched 2026-10-07"],
   },
-  {
-    // B2 (gendn-efu): the page's shipped table lists performancePreference with
-    // quality/balanced/speed as an UNVERIFIED historical claim (no surviving spec revision,
-    // chromestatus record or MDN entry carries those values) while the current Writing
-    // Assistance APIs draft defines preference with auto/speed/capability (issue #96 open;
-    // the chromestatus record describes the preference proposal). The page states both sides.
-    page: "v148/summarizer-api-performance-preference/index.html",
-    marker: "sources disagree and the page reports both",
-    sideA: [
-      "Chrome 148 developer-trial builds",
-      "performancePreference",
-      "unverified against any surviving public source",
-    ],
-    sideB: ["Writing Assistance APIs draft", "preference", "capability"],
-    dates: ["fetched 2026-10-07"],
-  },
+  // RETIRED 2026-12-20 (was B2, gendn-efu, v148/summarizer-api-performance-preference): not a
+  // live two-source disagreement after all. Side A (performancePreference with
+  // quality/balanced/speed) was the page's own unverified claim, and the weekly-hardening
+  // re-check of 2026-12-13 (PR #35) found every primary source agrees on preference with
+  // auto/speed/capability: the Chrome 148 branch summarizer.idl, Chromium main, the Writing
+  // Assistance APIs draft, the explainer and the ChromeStatus record. The page now carries a
+  // dated Correction paragraph instead. Removed deliberately, per this file's header rule.
   {
     // gendn-yaa (B4, opaque-origin-for-data-urls): verified against the cited source on 2026-10-07.
     page: "v150/opaque-origin-for-data-urls/index.html",
@@ -1046,7 +1037,6 @@ const DATED_PAGES = new Set([
   "v149/remove-explicit-border-color-ua-stylesheet-rule-for-tables/index.html",
   "v149/user-action-pseudo-class-top-layer-boundary/index.html",
   "v149/web-app-scope-system-accent-color/index.html",
-  "v148/summarizer-api-performance-preference/index.html",
   "v150/opaque-origin-for-data-urls/index.html",
   "v150/indexeddb-sqlite-backend/index.html",
   "v150/email-verification-protocol/index.html",
