@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLContext — WebNN — Chrome 147 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .doc-table { margin: 1rem 0; font-size: 0.85rem; }
+    .doc-table th { background: var(--bg-stone); font-weight: 600; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    h1, h2, code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; }
+    pre code { overflow-wrap: normal; }
+    .table-wrap:focus-visible, pre:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .compat-table { min-width: 34rem; }
+    .compat-table caption { text-align: start; font-size: 0.8rem; padding: 0.4rem 0; color: var(--text-muted); }
+    .warn-block strong { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--text-charcoal); display: block; margin-bottom: 0.4rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v147/">&larr; Chrome 147 reference</a> &middot; <a href="/v147/webnn/">WebNN overview</a> &middot; <a href="/features">All APIs</a></p>
+  <header class="lede-block">
+    <p class="eyebrow">v147 &middot; webnn &middot; interface</p>
+    <h1><code>MLContext</code></h1>
+    <p class="lede">The <code>MLContext</code> interface: running graphs, managing tensors, querying limits and handling loss.</p>
+  </header>
+
+  <div class="warn-block warn-block--common" role="note" aria-label="Experimental feature notice">
+    <strong>Experimental &middot; origin trial</strong>
+    <p>WebNN is not enabled by default in any browser. In Chrome 147 it is available to registered origins through the desktop <code>WebMachineLearningNeuralNetwork</code> origin trial, or locally by enabling <code>chrome://flags/#web-machine-learning-neural-network</code>. This page documents the Chrome 147 surface (branch 7727 IDL) and notes where the current Editor&rsquo;s Draft differs. Feature-detect with <code>"ml" in navigator</code>.</p>
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul><li><a href="#dispatch">dispatch()</a></li><li><a href="#createtensor">createTensor()</a></li><li><a href="#createconstanttensor">createConstantTensor()</a></li><li><a href="#createexportabletensor">createExportableTensor()</a></li><li><a href="#readtensor">readTensor()</a></li><li><a href="#writetensor">writeTensor()</a></li><li><a href="#exporttogpu">exportToGPU()</a></li><li><a href="#opsupportlimits">opSupportLimits()</a></li><li><a href="#destroy-and-lost">destroy() &amp; lost</a></li><li><a href="#browser-compatibility">Browser compatibility</a></li><li><a href="#sources">Sources</a></li></ul>
+  </nav>
+  <p>WebNN reference pages: <a href="../ml/">navigator.ml &amp; createContext()</a> &middot; <strong>MLContext</strong> &middot; <a href="../mltensor/">MLTensor</a> &middot; <a href="../mlgraphbuilder/">MLGraphBuilder, MLOperand, MLGraph</a> &middot; <a href="../operators/">Operators</a>.</p>
+  <section>
+    <h2 id="dispatch"><code>MLContext.dispatch()</code></h2>
+    <p><code>dispatch()</code> queues execution of a compiled <code>MLGraph</code>, reading named input tensors and writing named output tensors on the context&rsquo;s timeline.</p>
+    <h3 id="dispatch-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="dispatch() syntax" data-doc-test="idl"><code>typedef record&lt;USVString, MLTensor&gt; MLNamedTensors;
+
+partial interface MLContext {
+  undefined dispatch(MLGraph graph, MLNamedTensors inputs, MLNamedTensors outputs);
+};</code></pre>
+    <h3 id="dispatch-parameters">Parameters</h3>
+    <ul><li><code>graph</code>: an <code>MLGraph</code> built from a builder bound to this context.</li><li><code>inputs</code>: an object mapping every graph input name to an <code>MLTensor</code> whose <code>dataType</code> and <code>shape</code> match that input.</li><li><code>outputs</code>: an object mapping every graph output name (the keys passed to <code>build()</code>) to a matching <code>MLTensor</code>.</li></ul><p>dispatch() requires all tensors to belong to this context, be distinct, not destroyed, and not constant tensors.</p>
+    <h3 id="dispatch-return">Return value</h3>
+    <p>dispatch() returns <code>undefined</code> immediately. It gives no completion signal: await <code>readTensor()</code> on an output tensor to observe the result.</p>
+    <h3 id="dispatch-exceptions">Exceptions</h3>
+    <ul><li><code>TypeError</code> if the graph was built in another context (&ldquo;The graph isn't built within this context.&rdquo;), if a tensor is missing, duplicated, from another context, destroyed, constant, or its descriptor does not match.</li><li><code>InvalidStateError</code> if the graph has been destroyed.</li><li>Errors during execution are not reported (<a href="https://github.com/webmachinelearning/webnn/issues/778" target="_blank" rel="noopener">spec issue #778</a>).</li></ul>
+    <h3 id="dispatch-context">Context and exposure</h3>
+    <p>dispatch() is a method of <code>MLContext</code>, exposed in secure windows and workers where WebNN is enabled.</p>
+    <h3 id="dispatch-lifecycle">Lifecycle</h3>
+    <p>dispatch() enqueues work; calls execute in order on the context timeline, so a later <code>writeTensor()</code> or <code>readTensor()</code> observes earlier dispatches. Graphs and tensors can be reused across many dispatch() calls.</p>
+    <h3 id="dispatch-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="dispatch() example" data-doc-test="js-module"><code>const desc = { dataType: "float32", shape: [2, 2] };
+const builder = new MLGraphBuilder(context);
+const a = builder.input("a", desc);
+const b = builder.input("b", desc);
+const graph = await builder.build({ c: builder.add(a, b) });
+
+const [ta, tb, tc] = await Promise.all([
+  context.createTensor({ ...desc, writable: true }),
+  context.createTensor({ ...desc, writable: true }),
+  context.createTensor({ ...desc, readable: true }),
+]);
+context.writeTensor(ta, new Float32Array([1, 2, 3, 4]));
+context.writeTensor(tb, new Float32Array([5, 6, 7, 8]));
+context.dispatch(graph, { a: ta, b: tb }, { c: tc });
+console.log(new Float32Array(await context.readTensor(tc))); // [6, 8, 10, 12]</code></pre>
+    <h3 id="dispatch-security">Security and privacy</h3>
+    <p>The spec notes that dispatch() is where data is bound to a graph, so implementations focus bounds checking there. Inputs never leave the device.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>; <a href="https://webmachinelearning.github.io/webnn/#security" target="_blank" rel="noopener">WebNN &sect;Security considerations</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="createtensor"><code>MLContext.createTensor()</code></h2>
+    <p><code>createTensor()</code> allocates a device-side <code>MLTensor</code>, zero-initialised, for use as a graph input or output.</p>
+    <h3 id="createtensor-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="createTensor() syntax" data-doc-test="idl"><code>dictionary MLTensorDescriptor : MLOperandDescriptor {
+  boolean readable = false;
+  boolean writable = false;
+};
+
+partial interface MLContext {
+  Promise&lt;MLTensor&gt; createTensor(MLTensorDescriptor descriptor);
+};</code></pre>
+    <h3 id="createtensor-parameters">Parameters</h3>
+    <p><code>descriptor</code>: an <code>MLTensorDescriptor</code> with the required <code>dataType</code> and <code>shape</code> (from <code>MLOperandDescriptor</code>), plus <code>readable</code> (allow <code>readTensor()</code>) and <code>writable</code> (allow <code>writeTensor()</code>), both <code>false</code> by default. createTensor() validates the shape and data type against the context&rsquo;s limits.</p>
+    <h3 id="createtensor-return">Return value</h3>
+    <p>createTensor() returns a <code>Promise</code> that fulfils with a new <code>MLTensor</code> whose bytes are all zero.</p>
+    <h3 id="createtensor-exceptions">Exceptions</h3>
+    <ul><li><code>InvalidStateError</code> if the context has been destroyed or lost (&ldquo;Context is lost.&rdquo;).</li><li><code>TypeError</code> for an invalid shape, a data type the context does not support, or a byte length that is too large.</li><li><code>NotSupportedError</code> (&ldquo;Not implemented&rdquo;) when the WebNN base feature is disabled; rejection with a mapped <code>DOMException</code> if allocation fails in the service.</li></ul>
+    <h3 id="createtensor-context">Context and exposure</h3>
+    <p>createTensor() is a method of <code>MLContext</code> in secure windows and workers with WebNN enabled.</p>
+    <h3 id="createtensor-lifecycle">Lifecycle</h3>
+    <p>createTensor() resolves after allocation on the timeline. The tensor lives until <code>MLTensor.destroy()</code> or until its context is lost or destroyed.</p>
+    <h3 id="createtensor-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="createTensor() example" data-doc-test="js-module"><code>const output = await context.createTensor({
+  dataType: "float32",
+  shape: [1, 1000],
+  readable: true,
+});
+console.log(output.shape, output.readable); // [1, 1000] true</code></pre>
+    <h3 id="createtensor-security">Security and privacy</h3>
+    <p>createTensor() memory is zero-initialised, so a new tensor never exposes previous contents of device memory.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_tensor_descriptor.idl" target="_blank" rel="noopener">Chromium M147 ml_tensor_descriptor.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="createconstanttensor"><code>MLContext.createConstantTensor()</code></h2>
+    <p><code>createConstantTensor()</code> uploads immutable data (typically model weights) once, so several graphs can share it through <code>MLGraphBuilder.constant(tensor)</code>.</p>
+    <h3 id="createconstanttensor-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="createConstantTensor() syntax" data-doc-test="idl"><code>partial interface MLContext {
+  Promise&lt;MLTensor&gt; createConstantTensor(MLOperandDescriptor descriptor,
+                                         AllowSharedBufferSource sourceData);
+};</code></pre>
+    <h3 id="createconstanttensor-parameters">Parameters</h3>
+    <ul><li><code>descriptor</code>: <code>dataType</code> and <code>shape</code>.</li><li><code>sourceData</code>: an <code>ArrayBuffer</code>, <code>SharedArrayBuffer</code> or typed array whose byte length equals the descriptor&rsquo;s byte length; the view type must match <code>dataType</code> or be a <code>Uint8Array</code>.</li></ul>
+    <h3 id="createconstanttensor-return">Return value</h3>
+    <p>createConstantTensor() fulfils with an <code>MLTensor</code> whose <code>constant</code> is <code>true</code> and whose <code>readable</code>/<code>writable</code> are <code>false</code>. The bytes are copied at call time.</p>
+    <h3 id="createconstanttensor-exceptions">Exceptions</h3>
+    <ul><li><code>InvalidStateError</code> if the context has been destroyed or lost (&ldquo;Context is lost.&rdquo;).</li><li><code>TypeError</code> if the byte length does not match (&ldquo;The source data byte length ... doesn't match the expected byte length&rdquo;), the view type does not match, or the context does not support the data type for constants.</li></ul>
+    <h3 id="createconstanttensor-context">Context and exposure</h3>
+    <p>createConstantTensor() is a method of <code>MLContext</code>; the resulting tensor can only be passed to <code>MLGraphBuilder.constant()</code>, never to <code>dispatch()</code>.</p>
+    <h3 id="createconstanttensor-lifecycle">Lifecycle</h3>
+    <p>The source bytes are copied synchronously, so the caller may reuse its buffer. A constant tensor may be destroyed after the graphs that use it are built.</p>
+    <h3 id="createconstanttensor-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="createConstantTensor() example" data-doc-test="js-module"><code>const weights = await context.createConstantTensor(
+  { dataType: "float32", shape: [4] },
+  new Float32Array([0.1, 0.2, 0.3, 0.4]),
+);
+const builder = new MLGraphBuilder(context);
+const w = builder.constant(weights);</code></pre>
+    <h3 id="createconstanttensor-security">Security and privacy</h3>
+    <p>createConstantTensor() copies data so script cannot change weights during execution; the spec calls out this copy as the defence against control-flow attacks on constant data.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>; <a href="https://webmachinelearning.github.io/webnn/#security" target="_blank" rel="noopener">WebNN &sect;Security considerations</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="createexportabletensor"><code>MLContext.createExportableTensor()</code></h2>
+    <p><code>createExportableTensor()</code> allocates a tensor that can later be handed to a WebGPU device with <code>exportToGPU()</code>.</p>
+    <h3 id="createexportabletensor-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="createExportableTensor() syntax" data-doc-test="idl"><code>partial interface MLContext {
+  Promise&lt;MLTensor&gt; createExportableTensor(MLTensorDescriptor descriptor, GPUDevice device);
+};</code></pre>
+    <h3 id="createexportabletensor-parameters">Parameters</h3>
+    <ul><li><code>descriptor</code>: as for <code>createTensor()</code>.</li><li><code>device</code>: the WebGPU <code>GPUDevice</code> the tensor may be exported to.</li></ul>
+    <h3 id="createexportabletensor-return">Return value</h3>
+    <p>createExportableTensor() fulfils with an <code>MLTensor</code> whose <code>gpuDevice</code> attribute is the given device.</p>
+    <h3 id="createexportabletensor-exceptions">Exceptions</h3>
+    <ul><li><code>InvalidStateError</code> if the context has been destroyed or lost (&ldquo;Context is lost.&rdquo;).</li><li><code>InvalidStateError</code> (&ldquo;Invalid GPUDevice&rdquo;) if the device is lost or unusable.</li><li><code>NotSupportedError</code> if the platform cannot share memory with that device, and <code>TypeError</code> for an invalid descriptor.</li></ul>
+    <h3 id="createexportabletensor-context">Context and exposure</h3>
+    <p>createExportableTensor() needs both WebNN and WebGPU in the same secure context.</p>
+    <h3 id="createexportabletensor-lifecycle">Lifecycle</h3>
+    <p>The createExportableTensor() result behaves like a normal tensor until exported; see <a href="#exporttogpu"><code>exportToGPU()</code></a>.</p>
+    <h3 id="createexportabletensor-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="createExportableTensor() example" data-doc-test="js-module"><code>const adapter = await navigator.gpu.requestAdapter();
+const device = await adapter.requestDevice();
+const shared = await context.createExportableTensor(
+  { dataType: "float32", shape: [4], readable: true },
+  device,
+);</code></pre>
+    <h3 id="createexportabletensor-security">Security and privacy</h3>
+    <p>createExportableTensor() is subject to WebGPU&rsquo;s security model for the target device as well as WebNN&rsquo;s.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="readtensor"><code>MLContext.readTensor()</code></h2>
+    <p><code>readTensor()</code> copies a readable tensor&rsquo;s bytes back to script after all previously queued work completes.</p>
+    <h3 id="readtensor-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="readTensor() syntax" data-doc-test="idl"><code>partial interface MLContext {
+  Promise&lt;ArrayBuffer&gt; readTensor(MLTensor sourceTensor);
+  Promise&lt;undefined&gt; readTensor(MLTensor sourceTensor,
+                                AllowSharedBufferSource destinationData);
+};</code></pre>
+    <h3 id="readtensor-parameters">Parameters</h3>
+    <ul><li><code>sourceTensor</code>: an <code>MLTensor</code> created by this context with <code>readable: true</code>.</li><li><code>destinationData</code> (optional overload): a buffer of exactly the tensor&rsquo;s byte length to read into.</li></ul>
+    <h3 id="readtensor-return">Return value</h3>
+    <p>readTensor(tensor) fulfils with a new <code>ArrayBuffer</code>; readTensor(tensor, destinationData) writes into the given buffer and fulfils with <code>undefined</code>.</p>
+    <h3 id="readtensor-exceptions">Exceptions</h3>
+    <ul><li><code>TypeError</code> if the tensor is from another context (&ldquo;The source tensor wasn't created with this context.&rdquo;), not readable (&ldquo;doesn't have read access&rdquo;), or the destination size is wrong.</li><li><code>InvalidStateError</code> if the tensor is destroyed while the read is pending or the context is lost.</li></ul>
+    <h3 id="readtensor-context">Context and exposure</h3>
+    <p>readTensor() is a method of <code>MLContext</code>; the tensor must not currently be exported to WebGPU.</p>
+    <h3 id="readtensor-lifecycle">Lifecycle</h3>
+    <p>readTensor() waits for every earlier <code>dispatch()</code> and <code>writeTensor()</code> on the timeline, so it is the completion signal for inference.</p>
+    <h3 id="readtensor-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="readTensor() example" data-doc-test="js-module"><code>const bytes = await context.readTensor(outputTensor);
+const probs = new Float32Array(bytes);
+
+// Bring-your-own-buffer variant
+const reuse = new Float32Array(4);
+await context.readTensor(outputTensor, reuse);</code></pre>
+    <h3 id="readtensor-security">Security and privacy</h3>
+    <p>readTensor() only returns data from tensors the page created and filled.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="writetensor"><code>MLContext.writeTensor()</code></h2>
+    <p><code>writeTensor()</code> queues a copy of script data into a writable tensor.</p>
+    <h3 id="writetensor-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="writeTensor() syntax" data-doc-test="idl"><code>partial interface MLContext {
+  undefined writeTensor(MLTensor dstTensor, AllowSharedBufferSource srcData);
+};</code></pre>
+    <h3 id="writetensor-parameters">Parameters</h3>
+    <ul><li><code>dstTensor</code>: an <code>MLTensor</code> created by this context with <code>writable: true</code>.</li><li><code>srcData</code>: a buffer whose byte length equals the tensor&rsquo;s byte length.</li></ul>
+    <h3 id="writetensor-return">Return value</h3>
+    <p>writeTensor() returns <code>undefined</code>; the bytes are copied immediately and the device write is queued.</p>
+    <h3 id="writetensor-exceptions">Exceptions</h3>
+    <ul><li><code>TypeError</code> if the tensor is from another context, not writable (&ldquo;The destination tensor doesn't have write access.&rdquo;), or the sizes differ.</li><li><code>InvalidStateError</code> if the document is detached.</li></ul>
+    <h3 id="writetensor-context">Context and exposure</h3>
+    <p>writeTensor() is a method of <code>MLContext</code>; the tensor must not be exported to WebGPU.</p>
+    <h3 id="writetensor-lifecycle">Lifecycle</h3>
+    <p>writeTensor() is ordered with <code>dispatch()</code> on the timeline; the source buffer can be reused as soon as the call returns.</p>
+    <h3 id="writetensor-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="writeTensor() example" data-doc-test="js-module"><code>const input = await context.createTensor({ dataType: "float32", shape: [3], writable: true });
+context.writeTensor(input, new Float32Array([0.5, 1.5, 2.5]));</code></pre>
+    <h3 id="writetensor-security">Security and privacy</h3>
+    <p>writeTensor() copies the data, so later changes to the script buffer cannot race with execution.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="exporttogpu"><code>MLContext.exportToGPU()</code></h2>
+    <p><code>exportToGPU()</code> rents an exportable tensor to its WebGPU device as a <code>GPUBuffer</code>.</p>
+    <h3 id="exporttogpu-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="exportToGPU() syntax" data-doc-test="idl"><code>partial interface MLContext {
+  Promise&lt;GPUBuffer&gt; exportToGPU(MLTensor tensor);
+};</code></pre>
+    <h3 id="exporttogpu-parameters">Parameters</h3>
+    <p><code>tensor</code>: an <code>MLTensor</code> from <code>createExportableTensor()</code> on this context.</p>
+    <h3 id="exporttogpu-return">Return value</h3>
+    <p>In Chrome 147 exportToGPU() returns a <code>Promise</code> that fulfils with a <code>GPUBuffer</code> (usage <code>STORAGE | COPY_SRC | COPY_DST</code>, size equal to the tensor&rsquo;s byte length). The current Editor&rsquo;s Draft returns the <code>GPUBuffer</code> synchronously instead.</p>
+    <h3 id="exporttogpu-exceptions">Exceptions</h3>
+    <ul><li><code>InvalidStateError</code> if the context has been destroyed or lost (&ldquo;Context is lost.&rdquo;).</li><li><code>TypeError</code> if the tensor was not created by this context or is not exportable.</li><li><code>InvalidStateError</code> if the GPU device is lost.</li></ul>
+    <h3 id="exporttogpu-context">Context and exposure</h3>
+    <p>exportToGPU() requires WebGPU in the same secure context.</p>
+    <h3 id="exporttogpu-lifecycle">Lifecycle</h3>
+    <p>While exported, WebNN calls that touch the tensor (<code>dispatch()</code>, <code>readTensor()</code>, <code>writeTensor()</code>) throw <code>TypeError</code>. Destroying the returned <code>GPUBuffer</code> returns the tensor to WebNN. Export is not guaranteed to be zero-copy.</p>
+    <h3 id="exporttogpu-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="exportToGPU() example" data-doc-test="js-module"><code>const gpuBuffer = await context.exportToGPU(shared);
+// ... use gpuBuffer in WebGPU passes ...
+gpuBuffer.destroy(); // hand the tensor back to WebNN
+const result = new Float32Array(await context.readTensor(shared));</code></pre>
+    <h3 id="exporttogpu-security">Security and privacy</h3>
+    <p>exportToGPU() gives the GPU device exclusive access while exported, preventing concurrent access from both APIs.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="opsupportlimits"><code>MLContext.opSupportLimits()</code></h2>
+    <p><code>opSupportLimits()</code> reports which data types and ranks this context supports for graph inputs, constants, outputs and every operator.</p>
+    <h3 id="opsupportlimits-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="opSupportLimits() syntax" data-doc-test="idl"><code>dictionary MLRankRange { unsigned long min; unsigned long max; };
+dictionary MLTensorLimits { sequence&lt;DOMString&gt; dataTypes; MLRankRange rankRange; };
+
+dictionary MLOpSupportLimits {
+  MLInputOperandLayout preferredInputLayout;
+  [EnforceRange] unsigned long long maxTensorByteLength;
+  MLTensorLimits input;
+  MLTensorLimits constant;
+  MLTensorLimits output;
+  // plus one member per operator, e.g.
+  MLBinarySupportLimits add;
+  MLConv2dSupportLimits conv2d;
+  MLSingleInputSupportLimits relu;
+};
+
+partial interface MLContext {
+  MLOpSupportLimits opSupportLimits();
+};</code></pre>
+    <h3 id="opsupportlimits-parameters">Parameters</h3>
+    <p>opSupportLimits() takes no parameters.</p>
+    <h3 id="opsupportlimits-return">Return value</h3>
+    <p>opSupportLimits() returns an <code>MLOpSupportLimits</code> dictionary synchronously: <code>preferredInputLayout</code> (<code>"nchw"</code> or <code>"nhwc"</code>), <code>maxTensorByteLength</code>, <code>input</code>/<code>constant</code>/<code>output</code> limits, and a member named after each operator (for example <code>matmul</code>, <code>conv2d</code>) whose per-operand <code>MLTensorLimits</code> list allowed <code>dataTypes</code> and a <code>rankRange</code>.</p>
+    <h3 id="opsupportlimits-exceptions">Exceptions</h3>
+    <p>opSupportLimits() does not throw.</p>
+    <h3 id="opsupportlimits-context">Context and exposure</h3>
+    <p>opSupportLimits() is a method of <code>MLContext</code>; results differ per context, device and platform.</p>
+    <h3 id="opsupportlimits-lifecycle">Lifecycle</h3>
+    <p>opSupportLimits() values are fixed for the life of the context. Check them before building a graph to choose a model variant.</p>
+    <h3 id="opsupportlimits-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="opSupportLimits() example" data-doc-test="js-module"><code>const limits = context.opSupportLimits();
+const canFp16 = limits.matmul.a.dataTypes.includes("float16");
+const layout = limits.preferredInputLayout; // "nchw" or "nhwc"
+console.log({ canFp16, layout, maxBytes: limits.maxTensorByteLength });</code></pre>
+    <h3 id="opsupportlimits-security">Security and privacy</h3>
+    <p>The spec acknowledges opSupportLimits() can add fingerprinting entropy and allows implementations to bucket results; in current implementations the data is said to be inferable from OS and browser version.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>; <a href="https://webmachinelearning.github.io/webnn/#privacy" target="_blank" rel="noopener">WebNN &sect;Privacy considerations</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="destroy-and-lost"><code>MLContext.destroy()</code> and <code>MLContext.lost</code></h2>
+    <p><code>destroy()</code> releases a context; <code>lost</code> is a promise that resolves when the context stops working for any reason.</p>
+    <h3 id="destroy-and-lost-syntax">Syntax</h3>
+<pre tabindex="0" role="region" aria-label="destroy() and lost syntax" data-doc-test="idl"><code>dictionary MLContextLostInfo {
+  DOMString message;
+};
+
+partial interface MLContext {
+  readonly attribute Promise&lt;MLContextLostInfo&gt; lost;
+  undefined destroy();
+};</code></pre>
+    <h3 id="destroy-and-lost-parameters">Parameters</h3>
+    <p><code>destroy()</code> takes no parameters; <code>lost</code> is a read-only attribute.</p>
+    <h3 id="destroy-and-lost-return">Return value</h3>
+    <p><code>destroy()</code> returns <code>undefined</code>. <code>lost</code> returns the same promise every time; it resolves with an <code>MLContextLostInfo</code> whose <code>message</code> explains the cause (Chrome uses &ldquo;destroy() called on MLContext.&rdquo; for explicit destruction).</p>
+    <h3 id="destroy-and-lost-exceptions">Exceptions</h3>
+    <p>Chrome 147&rsquo;s destroy() throws <code>InvalidStateError</code> only if the document or worker is already detached; calling destroy() twice is harmless. Reading <code>lost</code> never throws.</p>
+    <h3 id="destroy-and-lost-context">Context and exposure</h3>
+    <p>destroy() and lost are members of <code>MLContext</code>.</p>
+    <h3 id="destroy-and-lost-lifecycle">Lifecycle</h3>
+    <p>After destroy() or device loss, <code>lost</code> resolves, every graph and tensor of the context is destroyed, pending reads reject with <code>InvalidStateError</code>, and new calls fail. Create a new context to recover.</p>
+    <h3 id="destroy-and-lost-example">Example</h3>
+<pre tabindex="0" role="region" aria-label="destroy() and lost example" data-doc-test="js-module"><code>context.lost.then(async ({ message }) =&gt; {
+  console.warn("Context lost:", message);
+  context = await navigator.ml.createContext();
+});
+
+// Later, when done with all inference:
+context.destroy();</code></pre>
+    <h3 id="destroy-and-lost-security">Security and privacy</h3>
+    <p>destroy() lets pages free device memory promptly; it has no privacy effect.</p>
+    <span class="citation">Source: <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a>; <a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a>; <a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+<table class="doc-table compat-table">
+<caption id="compat-caption">Per-version support from BCD 8.1.14 (published 2026-12-17); every entry is marked experimental</caption>
+<thead><tr><th scope="col">Member</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Safari</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>MLContext</code></th><td>112 (flag)</td><td>112 (flag)</td><td>112 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>dispatch()</code></th><td>128 (flag)</td><td>128 (flag)</td><td>128 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>createTensor()</code></th><td>139 (flag)</td><td>139 (flag)</td><td>139 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>createConstantTensor()</code></th><td>138 (flag)</td><td>138 (flag)</td><td>138 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>createExportableTensor()</code></th><td>144 (flag)</td><td>144 (flag)</td><td>144 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>readTensor()</code></th><td>139 (flag)</td><td>139 (flag)</td><td>139 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>writeTensor()</code></th><td>139 (flag)</td><td>139 (flag)</td><td>139 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>exportToGPU()</code></th><td>138 (flag)</td><td>138 (flag)</td><td>138 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>opSupportLimits()</code></th><td>128 (flag)</td><td>128 (flag)</td><td>128 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>destroy()</code></th><td>129 (flag)</td><td>129 (flag)</td><td>129 (flag)</td><td>No</td><td>No</td></tr>
+<tr><th scope="row"><code>lost</code></th><td>128 (flag)</td><td>128 (flag)</td><td>128 (flag)</td><td>No</td><td>No</td></tr>
+</tbody>
+</table>
+</div>
+    <p>&ldquo;(flag)&rdquo; means BCD records the member behind the <code>#web-machine-learning-neural-network</code> preference. BCD does not record origin trials: ChromeStatus lists a desktop WebNN origin trial (<code>WebMachineLearningNeuralNetwork</code>) starting in Chrome 147, with no Android milestone and no end milestone recorded. No browser ships WebNN enabled by default (webstatus.dev: Baseline limited, no shipped implementations).</p>
+    <span class="citation">Source: <a href="https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json" target="_blank" rel="noopener">BCD 8.1.14 data.json</a>; <a href="https://github.com/mdn/browser-compat-data/blob/main/api/ML.json" target="_blank" rel="noopener">BCD api/ML.json</a> and sibling api/ML*.json files; <a href="https://chromestatus.com/feature/5176273954144256" target="_blank" rel="noopener">ChromeStatus 5176273954144256</a> (<a href="https://chromestatus.com/api/v0/features/5176273954144256" target="_blank" rel="noopener">API record</a>); <a href="https://api.webstatus.dev/v1/features/webnn" target="_blank" rel="noopener">webstatus.dev webnn</a> (all read 2026-12-20).</span>
+  </section>
+
+  <section>
+    <h2 id="sources">Sources</h2>
+    <ul>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.idl" target="_blank" rel="noopener">Chromium M147 ml_context.idl</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/ml_context.cc" target="_blank" rel="noopener">Chromium M147 ml_context.cc</a></li>
+      <li><a href="https://chromium.googlesource.com/chromium/src/+/refs/branch-heads/7727/third_party/blink/renderer/modules/ml/webnn/ml_tensor_descriptor.idl" target="_blank" rel="noopener">Chromium M147 ml_tensor_descriptor.idl</a></li>
+      <li><a href="https://webmachinelearning.github.io/webnn/" target="_blank" rel="noopener">WebNN Editor&rsquo;s Draft (20 November 2026)</a></li>
+      <li><a href="https://webmachinelearning.github.io/webnn/#security" target="_blank" rel="noopener">WebNN &sect;Security considerations</a></li>
+      <li><a href="https://webmachinelearning.github.io/webnn/#privacy" target="_blank" rel="noopener">WebNN &sect;Privacy considerations</a></li>
+      <li><a href="https://chromestatus.com/feature/5176273954144256" target="_blank" rel="noopener">ChromeStatus 5176273954144256</a></li>
+      <li><a href="https://unpkg.com/@mdn/browser-compat-data@8.1.14/data.json" target="_blank" rel="noopener">BCD 8.1.14 data.json</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
