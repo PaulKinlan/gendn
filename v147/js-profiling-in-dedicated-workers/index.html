@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JS Profiling in Dedicated Workers — Chrome 147 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
   <link rel="stylesheet" href="/public/styles.css">
   <style>
     h1, .lede { overflow-wrap: anywhere; }
@@ -22,40 +23,64 @@
     .doc-table tr:last-child td { border-bottom: none; }
     .doc-table code { background: transparent; border: none; padding: 0; }
     .warn-block strong { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--text-charcoal); display: block; margin-bottom: 0.4rem; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    /* BCD compat table: 8 columns scroll inside the focusable .table-wrap region
+       rather than crushing; wrap at word boundaries, not mid-identifier. */
+    .table-wrap > .doc-table.compat-table { min-width: 46rem; table-layout: auto; }
+    .compat-table th, .compat-table td, .compat-table a, .compat-table code { overflow-wrap: normal; }
+    .compat-table code { white-space: nowrap; }
+    .compat-table tbody th { font-weight: 600; }
+    .table-wrap > .doc-table:not(:has(thead)) th { min-width: 8rem; overflow-wrap: normal; }
+    /* Tables with column headers scroll inside their region instead of crushing to one letter per line at 360px. */
+    .table-wrap > .doc-table:has(thead) { min-width: 34rem; }
   </style>
 </head>
 <body>
 <main>
-  <p class="crumbs"><a href="/v147/">&larr; Chrome 147 reference</a></p>
+  <p class="crumbs"><a href="/v147/">&larr; Chrome 147 reference</a> &middot; <a href="/features">All APIs</a></p>
 
   <header class="lede-block">
     <p class="eyebrow">v147 · developer trial · workers · performance</p>
     <h1>JS Profiling in Dedicated Workers</h1>
 
-    <div class="baseline-banner" role="note" aria-label="Baseline status">
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
       <p class="baseline-status">Limited availability &mdash; worker exposure in developer trial</p>
       <ul class="baseline-browsers">
-        <li>Chrome &middot; <code>Profiler</code> on the main thread since 94; in dedicated workers: developer trial in 147</li>
-        <li>Edge &middot; <code>Profiler</code> since 94 (webstatus.dev)</li>
+        <li>Chrome &middot; <code>Profiler</code> on the main thread since 94; in dedicated workers: behind a flag (filed under 147 when this page was written, now 154), origin trial scheduled 161&ndash;166</li>
+        <li>Edge &middot; <code>Profiler</code> since 94 (webstatus.dev, BCD)</li>
         <li class="limited">Firefox &middot; has not shipped JS Self-Profiling (<a href="https://bugzil.la/1867361" target="_blank" rel="noopener">implementation bug</a>, from BCD)</li>
         <li class="limited">Safari &middot; has not shipped JS Self-Profiling (BCD)</li>
       </ul>
-      <p>The <a href="https://api.webstatus.dev/v1/features/profiler" target="_blank" rel="noopener"><code>profiler</code> web-feature</a> is Baseline <strong>limited</strong> (queried 2026-09-27) &mdash; Chromium-only since Chrome/Edge 94. The worker exposure documented here is newer still: a Chrome 147 developer trial, not yet recorded in <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener">BCD <code>api/Profiler.json</code></a> (which has no worker-support subfeature, verified 2026-09-27). See the <a href="#compatibility">full table</a>.</p>
+      <p>The <a href="https://api.webstatus.dev/v1/features/profiler" target="_blank" rel="noopener"><code>profiler</code> web-feature</a> is Baseline <strong>Limited availability</strong> (re-queried 2026-12-20) &mdash; Chromium-only since Chrome/Edge 94. The worker exposure documented here is newer still: a developer trial behind flags, not yet recorded in <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener">BCD <code>api/Profiler.json</code></a> (no worker-support subfeature in BCD 8.1.14, checked 2026-12-20). See <a href="#compatibility">Browser compatibility</a>.</p>
     </div>
 
-    <p class="lede">Chrome 147 adds developer trial support for the JavaScript Self-Profiling API (<code>Profiler</code>) inside dedicated workers. The spec already declares the interface <code>[Exposed=(Window, Worker)]</code>; this trial implements the Worker half in Chromium, so worker scripts can collect statistical call-stack samples of their own execution &mdash; still gated by Document Policy, whose worker support is <a href="/v147/document-policy-in-dedicated-workers/">tracked separately</a>.</p>
+    <p class="lede">This developer trial (filed under Chrome 147 when this page was written; ChromeStatus now records it from Chrome 154) adds support for the JavaScript Self-Profiling API (<code>Profiler</code>) inside dedicated workers. The spec already declares the interface <code>[Exposed=(Window, Worker)]</code>; this trial implements the Worker half in Chromium, so worker scripts can collect statistical call-stack samples of their own execution &mdash; still gated by Document Policy, whose worker support is <a href="/v147/document-policy-in-dedicated-workers/">tracked separately</a>.</p>
   </header>
 
   <div class="warn-block warn-block--common">
     <strong>Developer trial</strong>
-    Behind flags in Chrome 147. The Blink runtime feature is <code>ProfilerAPIForDedicatedWorker</code> (status <code>experimental</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>, verified 2026-09-27; the <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus record</a> lists the Finch pair <code>DocumentPolicyInDedicatedWorker,ProfilerAPIForDedicatedWorker</code>). Enable with <code>--enable-blink-features=ProfilerAPIForDedicatedWorker,DocumentPolicyInDedicatedWorker</code>, or turn on everything experimental via <code>chrome://flags/#enable-experimental-web-platform-features</code> &mdash; and serve the worker script with <code>Document-Policy: js-profiling</code>. The API surface may change before it ships; do not use in production.
+    Behind flags in Chrome 147. The Blink runtime feature is <code>ProfilerAPIForDedicatedWorker</code> (status <code>experimental</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>, verified 2026-09-27; the <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus record</a> lists the Finch pair <code>DocumentPolicyInDedicatedWorker,ProfilerAPIForDedicatedWorker</code>). Enable with <code>--enable-blink-features=ProfilerAPIForDedicatedWorker,DocumentPolicyInDedicatedWorker</code>, or turn on everything experimental via <code>chrome://flags/#enable-experimental-web-platform-features</code> &mdash; and serve the worker script with <code>Document-Policy: js-profiling</code>. The API surface may change before it ships; do not use in production. <strong>Milestone update (2026-12-20):</strong> the <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus record</a> now gives the developer trial <code>desktop_first: 154</code> and an origin trial for Chrome 161&ndash;166 (desktop, Android, WebView). The <a href="https://chromestatus.com/api/v0/features?milestone=147" target="_blank" rel="noopener">milestone=147 listing</a> no longer includes this feature; it appears under &ldquo;In developer trial&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=154" target="_blank" rel="noopener">milestone=154 listing</a> and &ldquo;Origin trial&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=161" target="_blank" rel="noopener">milestone=161 listing</a>. In <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a> both <code>ProfilerAPIForDedicatedWorker</code> and <code>DocumentPolicyInDedicatedWorker</code> carry the origin-trial name <code>JSSelfProfilingInDedicatedWorker</code>, so one trial token enables both. Per the record&rsquo;s trial notes, shared workers, service workers and the separate <code>js-profiling-mode</code> feature are excluded. This page keeps its original v147 route.
   </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#description">Why it exists</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#compatibility">Browser compatibility</a></li>
+      <li><a href="#security-and-privacy">Security and privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+      <li><a href="#see-also">See also</a></li>
+    </ul>
+  </nav>
 
   <section>
     <h2 id="at-a-glance">at a glance</h2>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="At a glance table">
     <table class="doc-table">
-      <tr><th scope="row">Status in Chrome 147</th><td>Developer trial &mdash; filed under &ldquo;In developer trial (Behind a flag)&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=147" target="_blank" rel="noopener">milestone=147 listing</a></td></tr>
+      <tr><th scope="row">Status</th><td>Developer trial behind flags. Filed under &ldquo;In developer trial (Behind a flag)&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=147" target="_blank" rel="noopener">milestone=147 listing</a> when this page was written (2026-09-27); on 2026-12-20 the <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus record</a> gives dev trial from 154 and origin trial <code>JSSelfProfilingInDedicatedWorker</code> for 161&ndash;166</td></tr>
       <tr><th scope="row">Extends</th><td>JS Self-Profiling API (<code>Profiler</code>), on the main thread since Chrome 94 (<a href="https://api.webstatus.dev/v1/features/profiler" target="_blank" rel="noopener">webstatus.dev</a>)</td></tr>
       <tr><th scope="row">Runtime flag</th><td><code>ProfilerAPIForDedicatedWorker</code> (<code>experimental</code>; &ldquo;When enabled, dedicated workers can use profiler API&rdquo; per the flag&rsquo;s definition comment)</td></tr>
       <tr><th scope="row">Policy gate</th><td><code>Document-Policy: js-profiling</code> on the worker script&rsquo;s response &mdash; see <a href="/v147/document-policy-in-dedicated-workers/">gendn: Document Policy in Dedicated Workers</a></td></tr>
@@ -66,7 +91,7 @@
       <tr><th scope="row">Tracking bug</th><td><a href="https://issues.chromium.org/issues/482085416" target="_blank" rel="noopener">crbug 482085416</a></td></tr>
     </table>
     </div>
-    <p>Gating and status divergence, both sides reported rather than resolved (fetched 2026-10-06): this page&rsquo;s eyebrow and glance table present the feature as a Developer trial behind flags in Chrome 147 &mdash; the category the <a href="https://chromestatus.com/api/v0/features?milestone=147" target="_blank" rel="noopener">milestone=147 listing</a> files it under &mdash; while the <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus record</a> itself reads status &ldquo;Proposed&rdquo; with no desktop milestone field, describing the surface as &ldquo;remaining gated by Document Policy&rdquo; with worker Document Policy support tracked separately. The cited WICG draft is where that gate is defined &mdash; the <code>js-profiling-mode</code> / <code>js-profiling</code> policy values whose absence makes the constructor throw <code>NotAllowedError</code> &mdash; which the <a href="#syntax">syntax section</a> documents.</p>
+    <p>Gating and status divergence, both sides reported rather than resolved (fetched 2026-10-06): this page&rsquo;s eyebrow and glance table present the feature as a Developer trial behind flags in Chrome 147 &mdash; the category the <a href="https://chromestatus.com/api/v0/features?milestone=147" target="_blank" rel="noopener">milestone=147 listing</a> files it under &mdash; while the <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus record</a> itself reads status &ldquo;Proposed&rdquo; (it had no desktop milestone field on 2026-10-06; on 2026-12-20 its stages give dev trial 154 and origin trial 161&ndash;166, see the warning above), describing the surface as &ldquo;remaining gated by Document Policy&rdquo; with worker Document Policy support tracked separately. The cited WICG draft is where that gate is defined &mdash; the <code>js-profiling-mode</code> / <code>js-profiling</code> policy values whose absence makes the constructor throw <code>NotAllowedError</code> &mdash; which the <a href="#syntax">syntax section</a> documents.</p>
   </section>
 
   <section>
@@ -129,16 +154,34 @@
 
   <section>
     <h2 id="compatibility">browser compatibility</h2>
-    <p>Per-version data for the base <code>Profiler</code> interface from <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener">BCD <code>api/Profiler.json</code></a> (verified 2026-09-27); BCD has no worker-support subfeature yet, so that row is interim ChromeStatus data:</p>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+    <table class="doc-table compat-table">
+      <caption id="compat-caption">Per-version support from BCD 8.1.14 (published 2026-12-17, checked 2026-12-20). BCD has no worker-support subfeature for <code>Profiler</code>, so the first row is interim ChromeStatus data, labelled as such. The BCD rows describe <code>Profiler</code> in general and do not say whether it works in workers.</caption>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Chrome</th><th scope="col">Chrome Android</th><th scope="col">Edge</th><th scope="col">Firefox</th><th scope="col">Firefox Android</th><th scope="col">Safari</th><th scope="col">Safari iOS</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>Profiler</code> in dedicated workers &mdash; <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus</a>, interim</th><td>Behind flags (dev trial 154; filed under 147 earlier); origin trial 161&ndash;166</td><td>Origin trial 161&ndash;166 (no Android dev-trial milestone)</td><td>Not recorded</td><td>No signal</td><td>No signal</td><td>No signal</td><td>No signal</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener"><code>Profiler</code></a></th><td>94</td><td>94</td><td>94</td><td>No (<a href="https://bugzil.la/1867361" target="_blank" rel="noopener">bug 1867361</a>)</td><td>No (<a href="https://bugzil.la/1867361" target="_blank" rel="noopener">bug 1867361</a>)</td><td>No</td><td>No</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener"><code>Profiler()</code> constructor</a></th><td>94</td><td>94</td><td>94</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener"><code>sampleInterval</code></a></th><td>94</td><td>94</td><td>94</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener"><code>stopped</code></a></th><td>94</td><td>94</td><td>94</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><th scope="row"><a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener"><code>stop()</code></a></th><td>94</td><td>94</td><td>94</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>BCD marks every <code>Profiler</code> entry experimental and standards-track. It has no key for the <code>samplebufferfull</code> event or for worker exposure. The Firefox and Safari &ldquo;No signal&rdquo; cells come from the ChromeStatus record&rsquo;s vendor views, which note that Firefox and Safari have not shipped JS Self-Profiling at all.</p>
+    <p>Notes kept from the earlier version of this page (first verified 2026-09-27):</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="notes-caption">
     <table class="doc-table">
+      <caption id="notes-caption">Main thread versus dedicated workers (BCD plus interim ChromeStatus data)</caption>
       <thead><tr><th scope="col">Capability</th><th scope="col">Chrome</th><th scope="col">Firefox</th><th scope="col">Safari</th></tr></thead>
+      <tbody>
       <tr><td><code>Profiler</code> on the main thread (BCD)</td><td><strong>94</strong></td><td>Not shipped (<a href="https://bugzil.la/1867361" target="_blank" rel="noopener">impl bug</a>)</td><td>Not shipped</td></tr>
-      <tr><td><code>Profiler</code> in dedicated workers (no BCD subfeature yet; interim)</td><td>Developer trial in <strong>147</strong> behind flags (<a href="https://chromestatus.com/feature/5159559872249856" target="_blank" rel="noopener">ChromeStatus</a>; no ship milestone set)</td><td>No signal &mdash; the record&rsquo;s view notes Firefox &ldquo;has not shipped JS Self-Profiling; no specific signal on the worker extension&rdquo;</td><td>No signal &mdash; same note for Safari on the record</td></tr>
+      <tr><td><code>Profiler</code> in dedicated workers (no BCD subfeature yet; interim)</td><td>Developer trial behind flags (filed under 147 in the milestone listing when first written; dev trial 154 and origin trial 161&ndash;166 on the <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus record</a> as of 2026-12-20)</td><td>No signal &mdash; the record&rsquo;s view notes Firefox &ldquo;has not shipped JS Self-Profiling; no specific signal on the worker extension&rdquo;</td><td>No signal &mdash; same note for Safari on the record</td></tr>
+      </tbody>
     </table>
     </div>
     <p>Feature-detect inside the worker (<code>typeof Profiler === "function"</code>) and degrade to coarser instrumentation (User Timing, <code>PerformanceObserver</code>) when absent.</p>
-    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener">BCD api/Profiler.json</a>; <a href="https://api.webstatus.dev/v1/features/profiler" target="_blank" rel="noopener">webstatus.dev profiler</a>; <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus API record</a> (vendor view notes)</span>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/api/Profiler.json" target="_blank" rel="noopener">BCD api/Profiler.json</a> (BCD 8.1.14 via the <a href="https://unpkg.com/@mdn/browser-compat-data/data.json" target="_blank" rel="noopener">published data.json</a>); <a href="https://api.webstatus.dev/v1/features/profiler" target="_blank" rel="noopener">webstatus.dev profiler</a>; <a href="https://chromestatus.com/api/v0/features/5159559872249856" target="_blank" rel="noopener">ChromeStatus API record</a> (stages and vendor view notes). Checked 2026-12-20.</span>
   </section>
 
   <section>
@@ -149,7 +192,7 @@
 
   <section>
     <h2 id="specifications">specifications</h2>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Specifications table">
     <table class="doc-table">
       <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
       <tr><td><a href="https://wicg.github.io/js-self-profiling/" target="_blank" rel="noopener">JS Self-Profiling API</a> (WICG Draft Community Group Report)</td><td><a href="https://wicg.github.io/js-self-profiling/#the-profiler-interface" target="_blank" rel="noopener">The Profiler interface</a></td></tr>
