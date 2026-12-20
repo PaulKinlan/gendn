@@ -4,7 +4,7 @@
   "route": "/v147/local-network-access-restrictions-for-websockets/",
   "kind": "policy",
   "completeness": "implementation-sufficient",
-  "assessedAt": "2026-10-06",
+  "assessedAt": "2026-12-20",
   "assessor": "gendn-impl campaign B1 unit (worker-drafted, implementer-committed under gendn-xpz; independent cross-family review pending)",
   "sources": [
     {
@@ -36,15 +36,71 @@
       "label": "chrome-platform-showcase — this page's own live-demo see-also link",
       "url": "https://chrome-platform-showcase.kinlan-test.workers.dev/v147/local-network-access-restrictions-for-websockets/",
       "kind": "other"
+    },
+    {
+      "id": "ws-spec",
+      "label": "WHATWG WebSockets Standard — WebSocket constructor IDL and 'feedback from the protocol' (error event, close code 1006, no failure details to script); fetched 2026-12-20",
+      "url": "https://websockets.spec.whatwg.org/#feedback-from-the-protocol",
+      "kind": "normative-spec"
+    },
+    {
+      "id": "lna-fetch",
+      "label": "WICG Local Network Access §3.1 Integration with Fetch — Local Network Access check algorithm (secure context, Document, permissions policy, permission state, prompt); Draft CG Report 7 August 2026, fetched 2026-12-20",
+      "url": "https://wicg.github.io/local-network-access/#integration-with-fetch",
+      "kind": "normative-spec"
+    },
+    {
+      "id": "lna-permissions",
+      "label": "WICG Local Network Access §2.6 Permissions — 'local-network' and 'loopback-network' powerful features / policy-controlled features (default allowlist 'self'); 'local-network-access' legacy alias",
+      "url": "https://wicg.github.io/local-network-access/#permissions",
+      "kind": "normative-spec"
+    },
+    {
+      "id": "lna-mixed",
+      "label": "WICG Local Network Access §2.5 Mixed Content (private IP literal / .local exceptions; no targetAddressSpace for WebSockets per §3.3)",
+      "url": "https://wicg.github.io/local-network-access/#mixed-content",
+      "kind": "normative-spec"
+    },
+    {
+      "id": "permission-idl",
+      "label": "Chromium permission_descriptor.idl — PermissionName includes local-network-access, local-network, loopback-network (read 2026-12-20)",
+      "url": "https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/permissions/permission_descriptor.idl",
+      "kind": "implementation"
+    },
+    {
+      "id": "chromium-features",
+      "label": "Chromium services/network features.cc — kLocalNetworkAccessChecksWebSockets FEATURE_ENABLED_BY_DEFAULT (read 2026-12-20)",
+      "url": "https://chromium.googlesource.com/chromium/src/+/main/services/network/public/cpp/features.cc",
+      "kind": "implementation"
+    },
+    {
+      "id": "policy-defs",
+      "label": "Chromium enterprise policy definitions — LocalNetworkAccessSettings group (captions, supported_on, M163 removal of the temporary opt-out; read 2026-12-20)",
+      "url": "https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/LocalNetworkAccessSettings/",
+      "kind": "implementation"
+    },
+    {
+      "id": "bcd",
+      "label": "BCD api/WebSocket.json — local_network_access (Chrome 147; Android/Edge mirror; WebView Android, Firefox, Safari false); BCD 8.1.14, checked 2026-12-20",
+      "url": "https://github.com/mdn/browser-compat-data/blob/main/api/WebSocket.json",
+      "kind": "browser-data"
+    },
+    {
+      "id": "webstatus",
+      "label": "webstatus.dev — local-network-access web-feature (Baseline limited), checked 2026-12-20",
+      "url": "https://api.webstatus.dev/v1/features/local-network-access",
+      "kind": "browser-data"
     }
   ],
   "inventory": [
     {
       "id": "websocket-lna-permission-check",
-      "name": "Local Network Access permission check for WebSocket connections: connections from public secure pages to loopback, RFC 1918 private, or link-local targets require a user permission grant; denial (or a non-secure initiating page) blocks the connection (Chrome/Edge 147)",
+      "name": "Local Network Access check on the WebSocket opening handshake: a handshake from a public page to a local or loopback IP address space (enum IPAddressSpace { \"public\", \"local\", \"loopback\" }) (spec Non-public IP address blocks table) needs a secure context, an allowed Permissions Policy feature and a granted 'local-network' / 'loopback-network' permission (prompting if needed); otherwise the connection fails (error event, close 1006). Chrome/Edge 147",
       "kind": "capability",
       "sourceRefs": [
         "lna-spec",
+        "lna-fetch",
+        "ws-spec",
         "intent-ship",
         "chromestatus",
         "chrome-blog"
@@ -52,21 +108,32 @@
     },
     {
       "id": "loopback-network-delegation",
-      "name": "loopback-network permission delegation: WebSocket connections from iframe content to local addresses proceed only when the iframe carries allow=\"loopback-network\" (the same delegation is referenced for Isolated Web App manifests)",
+      "name": "Permission names and Permissions Policy features 'local-network' and 'loopback-network' (default allowlist 'self'; legacy alias 'local-network-access'): cross-origin iframes need allow=\"local-network\" / allow=\"loopback-network\"; state readable via navigator.permissions.query()",
       "kind": "directive",
       "sourceRefs": [
         "lna-spec",
-        "chrome-blog",
-        "intent-ship"
+        "lna-permissions",
+        "permission-idl",
+        "chrome-blog"
       ]
     },
     {
       "id": "lna-enterprise-policies",
-      "name": "Chrome enterprise policies for the restriction: LocalNetworkAccessAllowedForUrls (per-origin allow without prompt), LocalNetworkAccessBlockedForUrls (per-origin block), LocalNetworkAccessRestrictionsTemporaryOptOut (enterprise-wide temporary opt-out during rollout) — confirmed verbatim by the ChromeStatus record as the applying policy set",
+      "name": "Chrome enterprise policies in the LocalNetworkAccessSettings group: LocalNetworkAccessAllowedForUrls / BlockedForUrls, LocalNetworkAllowedForUrls / BlockedForUrls, LoopbackNetworkAllowedForUrls / BlockedForUrls, LocalNetworkAccessIpAddressSpaceOverrides, LocalNetworkAccessPermissionsPolicyDefaultEnabled, LocalNetworkAccessRestrictionsTemporaryOptOut (removed after M163)",
       "kind": "other",
       "sourceRefs": [
+        "policy-defs",
         "chromestatus",
         "intent-ship"
+      ]
+    },
+    {
+      "id": "websocket-mixed-content",
+      "name": "Mixed-content interaction for ws:// URLs from secure pages: loopback hosts are potentially trustworthy; local targets pass only as private IP literals or .local hostnames; WebSocket has no targetAddressSpace option (Chromium LocalNetworkAccessWebSocketsTargetAddressSpace is experimental)",
+      "kind": "algorithm",
+      "sourceRefs": [
+        "lna-mixed",
+        "lna-spec"
       ]
     }
   ],
@@ -77,166 +144,166 @@
       "dimensions": {
         "syntax": {
           "status": "documented",
-          "selector": "#mitigation-for-developers",
-          "rationale": "The restriction adds no grammar of its own; the declarable surface it gates is the WebSocket constructor call into a local address — new WebSocket(\"ws://127.0.0.1:8787/bridge\") — shown in the page's <pre><code> block with its open/error listeners. That connection form is the syntax of record.",
+          "selector": "#syntax",
+          "rationale": "Verbatim WebSocket constructor IDL (unchanged), the verbatim IPAddressSpace enum, and the LNA check algorithm entry point in the Syntax section.",
           "sourceRefs": [
-            "lna-spec",
-            "intent-ship"
+            "ws-spec",
+            "lna-spec"
           ]
         },
         "inputs": {
           "status": "documented",
           "selector": "#affected-address-ranges",
-          "rationale": "The trigger set is the target address family: loopback (127.0.0.1, localhost, ::1), RFC 1918 private (10.x, 172.16–31.x, 192.168.x), link-local (169.254.x, fe80::/10) — enumerated with examples in the address-range table.",
+          "rationale": "Full Non-public IP address blocks table grouped by loopback / local / public with the permission each triggers.",
           "sourceRefs": [
-            "lna-spec",
-            "chromestatus"
+            "lna-spec"
           ]
         },
         "outputs": {
           "status": "documented",
           "selector": "#what-changes",
-          "rationale": "The observable outcomes are stated: the browser shows the Local Network Access permission prompt, and on denial the WebSocket connection is blocked.",
+          "rationale": "Prompt from secure pages when state is prompt; proceeds when granted; fails otherwise.",
           "sourceRefs": [
-            "chrome-blog",
-            "intent-ship"
+            "lna-fetch",
+            "chrome-blog"
           ]
         },
         "errors": {
           "status": "documented",
-          "selector": "#what-changes",
-          "rationale": "The documented failure mode is the blocked connection — the user denies the prompt, or no prompt is shown because the site is not secure. The example block registers the WebSocket error event (\"Local WebSocket blocked.\") as the page-side signal; no dedicated exception surface is documented.",
+          "selector": "#errors",
+          "rationale": "Constructor does not throw for LNA; failed check = fail the WebSocket connection: readyState CLOSED, error event, close event code 1006 wasClean false; failure cause not exposed to script.",
           "sourceRefs": [
-            "chrome-blog",
-            "lna-spec"
+            "ws-spec",
+            "lna-fetch"
           ]
         },
         "context": {
           "status": "documented",
           "selector": "#requirements-for-the-connection-to-proceed",
-          "rationale": "The conditions under which the check runs and passes: HTTPS secure context, iframe delegation via allow=\"loopback-network\", and the user's permission grant.",
+          "rationale": "Secure context, Permissions Policy allowance, permission state, associated Document; worker behaviour disclosed as untested.",
           "sourceRefs": [
-            "lna-spec",
-            "chrome-blog"
+            "lna-fetch",
+            "lna-permissions"
           ]
         },
         "lifecycle": {
           "status": "documented",
-          "selector": "#at-a-glance",
-          "rationale": "Shipped in Chrome 147 and Edge 147 (desktop, Android), enabled by default, with flag chrome://flags/#local-network-access-check-websockets and a temporary enterprise opt-out during rollout.",
+          "selector": "#errors",
+          "rationale": "State transitions on failure and retry semantics (new WebSocket re-runs the check; permission change needed after denial).",
           "sourceRefs": [
-            "chromestatus",
-            "intent-ship"
+            "ws-spec",
+            "lna-fetch"
           ]
         },
         "examples": {
           "status": "documented",
           "selector": "#mitigation-for-developers",
-          "rationale": "The page's <pre><code> block connects a public HTTPS page to a companion app on ws://127.0.0.1:8787/bridge and logs the error path — the exact flow the permission gates.",
+          "rationale": "Complete connection example plus a denial-vs-unreachable recovery example.",
           "sourceRefs": [
             "intent-ship",
-            "showcase-demo"
+            "ws-spec"
           ]
         },
         "compatibility": {
           "status": "documented",
           "selector": "#browser-support",
-          "rationale": "Support table: Chrome 147+ and Edge 147+ enabled by default (desktop, Android); Firefox and Safari listed with no position.",
+          "rationale": "Per-version BCD 8.1.14 table plus shipping notes.",
           "sourceRefs": [
-            "chromestatus",
-            "intent-ship"
+            "bcd",
+            "webstatus",
+            "chromestatus"
           ]
         },
         "securityPrivacy": {
           "status": "documented",
           "selector": "#why-it-exists",
-          "rationale": "The page documents the threat model the feature exists to close: silent cross-origin WebSocket access to unauthenticated private-network devices (routers, printers, dev servers) from public sites; the prompt makes that reachability user-visible and deniable.",
+          "rationale": "Threat model: silent cross-origin access to unauthenticated LAN devices; the WebSocket spec's no-failure-details rule is in #errors.",
           "sourceRefs": [
-            "lna-spec",
             "intent-ship",
-            "chrome-blog"
+            "lna-spec"
           ]
         }
       }
     },
     {
       "inventoryId": "loopback-network-delegation",
-      "href": "#requirements-for-the-connection-to-proceed",
+      "href": "#syntax",
       "dimensions": {
         "syntax": {
           "status": "documented",
-          "selector": "#requirements-for-the-connection-to-proceed",
-          "rationale": "Disclosed edge case: the complete declaration form is the iframe attribute value allow=\"loopback-network\", documented in the requirements list as inline code. The page's single <pre><code> block demonstrates the gated WebSocket call rather than an iframe, so this dimension rests on the in-context attribute form — no grammar has been invented or decorated beyond it.",
+          "selector": "#syntax",
+          "rationale": "Permission/policy name table and navigator.permissions.query() form.",
           "sourceRefs": [
-            "lna-spec"
+            "lna-permissions",
+            "permission-idl"
           ]
         },
         "inputs": {
           "status": "documented",
-          "selector": "#requirements-for-the-connection-to-proceed",
-          "rationale": "The delegation input is the presence of allow=\"loopback-network\" on the iframe whose content initiates the local WebSocket connection.",
+          "selector": "#syntax",
+          "rationale": "Which name controls which address space; legacy alias.",
           "sourceRefs": [
-            "lna-spec"
+            "lna-permissions"
           ]
         },
         "outputs": {
           "status": "documented",
-          "selector": "#what-changes",
-          "rationale": "With delegation and a granted prompt the connection proceeds; the page's what-changes section states the prompt/deny outcome for the connection the iframe initiates.",
+          "selector": "#syntax",
+          "rationale": "PermissionStatus.state values granted/denied/prompt (observed 'prompt' in headless Chrome 158).",
           "sourceRefs": [
-            "lna-spec",
-            "chrome-blog"
+            "permission-idl"
           ]
         },
         "errors": {
           "status": "documented",
-          "selector": "#what-changes",
-          "rationale": "Without the required delegation the iframe's local WebSocket falls under the default failure mode: the connection is blocked when permission is not granted.",
+          "selector": "#requirements-for-the-connection-to-proceed",
+          "rationale": "A document not allowed to use the feature makes the check return a network error (connection fails).",
           "sourceRefs": [
-            "lna-spec"
+            "lna-fetch"
           ]
         },
         "context": {
           "status": "documented",
-          "selector": "#mitigation-for-developers",
-          "rationale": "The mitigation section documents the other contexts of the same attribute — Isolated Web Apps can use allow=\"loopback-network\" in the manifest, and pages served from http://localhost are themselves a local context under different rules than public pages.",
+          "selector": "#requirements-for-the-connection-to-proceed",
+          "rationale": "Default allowlist 'self'; cross-origin iframes need allow=; enterprise override policy.",
           "sourceRefs": [
-            "lna-spec",
-            "chrome-blog"
+            "lna-permissions",
+            "lna-fetch"
           ]
         },
         "lifecycle": {
           "status": "documented",
-          "selector": "#at-a-glance",
-          "rationale": "The delegation requirement ships with the same Chrome/Edge 147 rollout, enabled-by-default status, and feature flag as the restriction it scopes.",
+          "selector": "#mitigation-for-developers",
+          "rationale": "PermissionStatus change listener reconnect pattern; grant scope/persistence implementation-defined.",
           "sourceRefs": [
-            "chromestatus",
-            "intent-ship"
+            "lna-permissions",
+            "ws-spec"
           ]
         },
         "examples": {
           "status": "documented",
           "selector": "#mitigation-for-developers",
-          "rationale": "The page carries one <pre><code> block — the gated loopback WebSocket connection this delegation authorizes for embedded content; the iframe usage itself appears in the requirements list rather than in the code example.",
+          "rationale": "iframe allow example and permission query example.",
           "sourceRefs": [
-            "intent-ship",
-            "showcase-demo"
+            "lna-permissions"
           ]
         },
         "compatibility": {
           "status": "documented",
           "selector": "#browser-support",
-          "rationale": "Delegation is part of the Chromium-only rollout (Chrome/Edge 147+); Firefox and Safari have no position on the underlying Local Network Access work.",
+          "rationale": "Same BCD table; Chromium-only.",
           "sourceRefs": [
-            "chromestatus"
+            "bcd",
+            "webstatus"
           ]
         },
         "securityPrivacy": {
           "status": "documented",
-          "selector": "#why-it-exists",
-          "rationale": "The delegation bounds which embedded content may reach the user's private network at all — it is one of the security controls that closes the silent cross-origin access described in the page's threat model.",
+          "selector": "#requirements-for-the-connection-to-proceed",
+          "rationale": "Delegation default 'self' keeps embedded third parties from prompting unless the embedder opts in.",
           "sourceRefs": [
-            "lna-spec"
+            "lna-spec",
+            "lna-permissions"
           ]
         }
       }
@@ -248,82 +315,158 @@
         "syntax": {
           "status": "documented",
           "selector": "#enterprise-policy",
-          "rationale": "Disclosed edge case: the declarable surface is the three policy-name keys — LocalNetworkAccessAllowedForUrls, LocalNetworkAccessBlockedForUrls, LocalNetworkAccessRestrictionsTemporaryOptOut — documented as inline code in the policy table. The page carries no <pre><code> grammar for admin policy configuration and none has been invented here; the schema forces this dimension to documented.",
+          "rationale": "Policy names (each linked to its definition) and the override value grammar cidr=public|local|loopback / ip:port=...",
           "sourceRefs": [
-            "chromestatus",
-            "intent-ship"
+            "policy-defs"
           ]
         },
         "inputs": {
           "status": "documented",
           "selector": "#enterprise-policy",
-          "rationale": "Each policy's input shape is stated in the table: origin lists for the allow/block policies, and an enterprise-wide toggle for the temporary opt-out.",
+          "rationale": "URL-pattern lists, boolean opt-out, override strings.",
           "sourceRefs": [
-            "chromestatus"
+            "policy-defs"
           ]
         },
         "outputs": {
           "status": "documented",
           "selector": "#enterprise-policy",
-          "rationale": "The documented effects: allowed origins connect without a prompt, blocked origins are barred from local-network connections, and the opt-out disables the restriction enterprise-wide during rollout.",
+          "rationale": "Effect column per policy.",
           "sourceRefs": [
-            "chromestatus",
-            "intent-ship"
+            "policy-defs"
           ]
         },
         "errors": {
           "status": "documented",
-          "selector": "#what-changes",
-          "rationale": "Absent an enterprise exemption, the default failure mode from what-changes applies: a denied or unprompted (non-secure) local WebSocket connection is blocked.",
+          "selector": "#enterprise-policy",
+          "rationale": "Precedence when an origin matches several lists (Blocked lists first).",
           "sourceRefs": [
-            "chromestatus",
-            "chrome-blog"
+            "policy-defs"
           ]
         },
         "context": {
           "status": "documented",
           "selector": "#enterprise-policy",
-          "rationale": "The policies are Chrome enterprise deployment controls; the ChromeStatus record notes enterprise notification from milestone 141, ahead of the 147 ship.",
+          "rationale": "Managed browsers; supported_on milestones per policy.",
           "sourceRefs": [
-            "chromestatus"
+            "policy-defs"
           ]
         },
         "lifecycle": {
           "status": "documented",
-          "selector": "#at-a-glance",
-          "rationale": "LocalNetworkAccessRestrictionsTemporaryOptOut is explicitly a rollout-period mechanism; the same at-a-glance table records the flag and enabled-by-default state of the restriction it tempers.",
+          "selector": "#enterprise-policy",
+          "rationale": "Temporary opt-out removed after M163; deprecated LocalNetworkAccessRestrictionsEnabled (138-144) not listed.",
           "sourceRefs": [
-            "chromestatus",
-            "intent-ship"
+            "policy-defs"
           ]
         },
         "examples": {
           "status": "documented",
           "selector": "#mitigation-for-developers",
-          "rationale": "The page's single <pre><code> block illustrates the gated loopback connection these policies exempt; no policy-configuration example exists on the page and none has been added.",
+          "rationale": "Managed-fleet mitigation bullet references the allowlist policy; code examples in the same section.",
           "sourceRefs": [
-            "intent-ship"
+            "policy-defs"
           ]
         },
         "compatibility": {
           "status": "documented",
-          "selector": "#browser-support",
-          "rationale": "Enterprise policies are Chromium mechanisms riding the Chrome/Edge 147 rollout; the browser-support table records no position for Firefox or Safari.",
+          "selector": "#enterprise-policy",
+          "rationale": "Supported-on column (Chrome/Android milestones) in the policy table.",
           "sourceRefs": [
-            "chromestatus"
+            "policy-defs"
           ]
         },
         "securityPrivacy": {
           "status": "documented",
           "selector": "#enterprise-policy",
-          "rationale": "The policies are themselves the security control surface: enterprise administrators scope which origins may reach the private network, and whether the per-user permission prompt is bypassed entirely.",
+          "rationale": "Allowlisting removes the user prompt for matching origins; opt-out reduces enforcement to DevTools warnings.",
           "sourceRefs": [
-            "chromestatus",
+            "policy-defs",
             "intent-ship"
+          ]
+        }
+      }
+    },
+    {
+      "inventoryId": "websocket-mixed-content",
+      "href": "#mixed-content",
+      "dimensions": {
+        "syntax": {
+          "status": "documented",
+          "selector": "#mixed-content",
+          "rationale": "ws:// URL forms that pass (loopback, private IP literal, .local) vs blocked hostnames.",
+          "sourceRefs": [
+            "lna-mixed"
+          ]
+        },
+        "inputs": {
+          "status": "documented",
+          "selector": "#mixed-content",
+          "rationale": "Target host kind determines whether the target address space is known before connecting.",
+          "sourceRefs": [
+            "lna-mixed"
+          ]
+        },
+        "outputs": {
+          "status": "documented",
+          "selector": "#mixed-content",
+          "rationale": "Allowed to proceed to the LNA check, or blocked as mixed content.",
+          "sourceRefs": [
+            "lna-mixed"
+          ]
+        },
+        "errors": {
+          "status": "documented",
+          "selector": "#errors",
+          "rationale": "A blocked handshake fails the WebSocket connection like any other failure.",
+          "sourceRefs": [
+            "ws-spec"
+          ]
+        },
+        "context": {
+          "status": "documented",
+          "selector": "#mixed-content",
+          "rationale": "Only relevant on secure (HTTPS) pages, which LNA requires.",
+          "sourceRefs": [
+            "lna-mixed",
+            "lna-spec"
+          ]
+        },
+        "lifecycle": {
+          "status": "documented",
+          "selector": "#mixed-content",
+          "rationale": "Evaluated before the connection; no WebSocket options bag; experimental Chromium WebSocketOptionBag targetAddressSpace not shipped.",
+          "sourceRefs": [
+            "lna-mixed",
+            "lna-spec"
+          ]
+        },
+        "examples": {
+          "status": "documented",
+          "selector": "#mitigation-for-developers",
+          "rationale": "wss:// mitigation bullet and ws://127.0.0.1 example.",
+          "sourceRefs": [
+            "lna-mixed"
+          ]
+        },
+        "compatibility": {
+          "status": "documented",
+          "selector": "#browser-support",
+          "rationale": "Same per-version BCD 8.1.14 api.WebSocket.local_network_access table; the restriction is Chromium-only.",
+          "sourceRefs": [
+            "bcd"
+          ]
+        },
+        "securityPrivacy": {
+          "status": "documented",
+          "selector": "#mixed-content",
+          "rationale": "Mixed-content exception cannot be used to bypass mixed content generally (resolved address must match).",
+          "sourceRefs": [
+            "lna-mixed"
           ]
         }
       }
     }
   ],
-  "notes": "B1 unit edit (2026-10-06): section ids added to the seven h2/h3 headings; one <pre><code> example block added inside the existing mitigation-for-developers section (a public HTTPS page connecting to a companion app on ws://127.0.0.1:8787/bridge with open/error listeners); the two existing plain-text blink-dev Intent to Ship citations wrapped in anchors to the thread URL (groups.google.com/a/chromium.org/d/msgid/blink-dev/69976492.2b0a0220.19817b.07d3.GAE%40google.com) — mark-up on existing text, no sentence added, removed, or reworded. Source verification (all fetched 2026-10-06, HTTP 200): the ChromeStatus API record names the feature exactly, lists the WICG spec (spec_link anchored at #integration-with-websockets where the page links the document root — same document, anchor differs), the WICG explainer #websockets, rollout 'Will ship enabled for all users', and all three enterprise policy names verbatim as the applying set; the WICG Local Network Access editor's draft (a WICG draft, not a W3C Recommendation) contains the permissions/delegation model (loopback-network) and §3.3 Integration with WebSockets; the blink-dev intent thread resolves to blink-dev/c/O6GMKt44Ups/m/ZbrM0EdrBQAJ and quotes the same summary. CORRECTED BY THE IMPLEMENTER (the worker reported \"no source disagreements found\" and framed this as a gap rather than a disagreement; re-fetching the record showed a real divergence of the SAME class already disclosed on the two sibling LNA pages, so it is disclosed and pinned here too). Divergence: the page's 'Shipped in Chrome 147, Edge 147' claim was not contradicted by any fetched source, but the ChromeStatus API record exposed no shipping-milestone field to positively confirm 147 (only rollout plan and first enterprise notification milestone 141). Uncited page material: the enterprise-policy section's 'Chrome enterprise release notes, April 2026' citation is plain text with no URL anywhere on the page, so the contract cannot cite it; the policy names are instead confirmed by the ChromeStatus record. Two disclosed syntax edge cases per the B1 batch policy: loopback-network-delegation's declaration grammar is the iframe attribute value documented inline in the requirements list (the page's single example block shows the gated connection, not an iframe), and lna-enterprise-policies' declarable surface is the three inline-code policy-name keys with no <pre><code> grammar on the page — in both cases nothing was invented, and the schema's forced syntax:documented is flagged rather than hidden. IN-UNIT PROSE REPAIR (coord 22:30Z): the page now carries the disclosure sentence for the shipped-vs-Proposed divergence, both sides with their values and the fetch date inside the sentence, and the case is pinned in the curated table in scripts/source-disagreement.test.mjs."
+  "notes": "B1 unit edit (2026-10-06): section ids added to the seven h2/h3 headings; one <pre><code> example block added inside the existing mitigation-for-developers section (a public HTTPS page connecting to a companion app on ws://127.0.0.1:8787/bridge with open/error listeners); the two existing plain-text blink-dev Intent to Ship citations wrapped in anchors to the thread URL (groups.google.com/a/chromium.org/d/msgid/blink-dev/69976492.2b0a0220.19817b.07d3.GAE%40google.com) — mark-up on existing text, no sentence added, removed, or reworded. Source verification (all fetched 2026-10-06, HTTP 200): the ChromeStatus API record names the feature exactly, lists the WICG spec (spec_link anchored at #integration-with-websockets where the page links the document root — same document, anchor differs), the WICG explainer #websockets, rollout 'Will ship enabled for all users', and all three enterprise policy names verbatim as the applying set; the WICG Local Network Access editor's draft (a WICG draft, not a W3C Recommendation) contains the permissions/delegation model (loopback-network) and §3.3 Integration with WebSockets; the blink-dev intent thread resolves to blink-dev/c/O6GMKt44Ups/m/ZbrM0EdrBQAJ and quotes the same summary. CORRECTED BY THE IMPLEMENTER (the worker reported \"no source disagreements found\" and framed this as a gap rather than a disagreement; re-fetching the record showed a real divergence of the SAME class already disclosed on the two sibling LNA pages, so it is disclosed and pinned here too). Divergence: the page's 'Shipped in Chrome 147, Edge 147' claim was not contradicted by any fetched source, but the ChromeStatus API record exposed no shipping-milestone field to positively confirm 147 (only rollout plan and first enterprise notification milestone 141). Uncited page material: the enterprise-policy section's 'Chrome enterprise release notes, April 2026' citation is plain text with no URL anywhere on the page, so the contract cannot cite it; the policy names are instead confirmed by the ChromeStatus record. Two disclosed syntax edge cases per the B1 batch policy: loopback-network-delegation's declaration grammar is the iframe attribute value documented inline in the requirements list (the page's single example block shows the gated connection, not an iframe), and lna-enterprise-policies' declarable surface is the three inline-code policy-name keys with no <pre><code> grammar on the page — in both cases nothing was invented, and the schema's forced syntax:documented is flagged rather than hidden. IN-UNIT PROSE REPAIR (coord 22:30Z): the page now carries the disclosure sentence for the shipped-vs-Proposed divergence, both sides with their values and the fetch date inside the sentence, and the case is pinned in the curated table in scripts/source-disagreement.test.mjs. 2026-12-20 MDN-shape upgrade + factual corrections: added Syntax (verbatim WebSocket constructor IDL and IPAddressSpace enum, permission/policy name table, LNA check entry point), Errors, Mixed content, per-version BCD 8.1.14 table, Specifications. Corrected: iframe delegation is allow=\"local-network\" for local targets and allow=\"loopback-network\" for loopback (the page previously required loopback-network for all local addresses); removed the unsourced Isolated Web App manifest claim; address table now follows the spec's Non-public IP address blocks (adds CGNAT 100.64/10, fc00::/7, 198.18/15 loopback etc.); enterprise policy table expanded from Chromium policy definitions. Permissions API names observed resolving 'prompt' in headless Chrome 158.0.8127.88; prompt/denial behaviour itself not exercised (no local server)."
 }
