@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSS border-shape rendering adjustments — Chrome 162 — gendn</title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="/public/styles.css">
+  <style>
+    .table-wrap { max-inline-size: 100%; }
+    .table-wrap:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table code { background: transparent; border: none; padding: 0; }
+    .compat-table { min-width: 34rem; }
+    .compat-table tr > :nth-child(2) { white-space: nowrap; }
+    .scroll-table { min-width: 32rem; }
+    .example-embed iframe { inline-size: 100%; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumbs"><a href="/v162/">&larr; Chrome 162 reference</a> &middot; <a href="/features">All APIs</a></p>
+
+  <header class="lede-block">
+    <p class="eyebrow">v162 &middot; css &middot; developer trial (behind a flag)</p>
+    <h1>CSS border-shape rendering adjustments</h1>
+
+    <p class="lede">Chrome 147 shipped <code>border-shape</code> as a purely visual effect: hit-testing, scrollable overflow, <code>getBoundingClientRect()</code>, <code>background-clip</code>, <code>backdrop-filter</code> and <code>border-style</code> all kept behaving as if the box were the ordinary rectangle. This change makes those six things follow the shape instead, as the CSS Working Group resolved in late 2026. It adds no new property or value. The same <code>border-shape</code> declarations simply render, clip, hit-test and measure differently. In Chromium the new behavior sits behind the experimental <code>BorderShapeRenderingAdjustments</code> runtime flag, and Chrome&nbsp;162 is the target milestone.</p>
+
+    <div class="baseline-banner baseline-banner--paper-standard" role="note" aria-label="Baseline status">
+      <p class="baseline-status">Limited availability &mdash; not Baseline. <code>border-shape</code> itself is Chromium-only, and these adjustments are only in Chromium trunk behind a flag.</p>
+      <ul class="baseline-browsers">
+        <li>Chrome &middot; <code>border-shape</code> 147; adjustments behind a flag (target 162)</li>
+        <li>Edge &middot; <code>border-shape</code> 147; adjustments follow Chromium</li>
+        <li class="limited">Firefox &middot; not supported (being implemented)</li>
+        <li class="limited">Safari &middot; not supported (in development)</li>
+      </ul>
+      <p>The <a href="https://webstatus.dev/features/border-shape" target="_blank" rel="noopener"><code>border-shape</code> web-feature</a> is <strong>Limited availability</strong> on <a href="https://api.webstatus.dev/v1/features/border-shape" target="_blank" rel="noopener">webstatus.dev</a>, with Chrome, Chrome Android and Edge&nbsp;147 as its only implementations. <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/border-shape.json" target="_blank" rel="noopener">BCD <code>css/properties/border-shape.json</code></a> (release 8.1.14) records the same and has no sub-feature for these adjustments (both checked 2026-12-20). The <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/border-shape" target="_blank" rel="noopener">MDN <code>border-shape</code> page</a> still describes the old rules (&ldquo;All borders are rendered with a solid style&rdquo;, a purely visual effect), so gendn documents the new behavior here.</p>
+    </div>
+  </header>
+
+  <div class="warn-block" role="note" aria-label="Experimental feature notice">
+    <strong>Behind a flag: the behavior may still change.</strong> All four Chromium CLs landed on <code>main</code> between 2026-12-15 and 2026-12-17, after the Chrome&nbsp;161 branch point, and every code path is gated on the runtime feature <code>BorderShapeRenderingAdjustments</code>, which has <code>status: "experimental"</code> in <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener"><code>runtime_enabled_features.json5</code></a> (checked 2026-12-20). To try it in Chrome Canary or Dev (162), enable <code>chrome://flags/#enable-experimental-web-platform-features</code>, or launch Chrome with <code>--enable-blink-features=BorderShapeRenderingAdjustments</code>. ChromeStatus lists the feature under &ldquo;Enabled by default&rdquo; for milestone&nbsp;162, but its detail record says &ldquo;In developer trial (Behind a flag)&rdquo;. Treat 162 as a target, not a release. Without the flag, Chrome&nbsp;147 and later keep the rectangular behavior described in <a href="#errors-and-fallbacks">Errors &amp; fallbacks</a>.
+  </div>
+
+  <nav class="local-nav" aria-label="On this page">
+    <p class="local-nav-label">On this page</p>
+    <ul>
+      <li><a href="#at-a-glance">At a glance</a></li>
+      <li><a href="#why">Why it exists</a></li>
+      <li><a href="#syntax">Syntax</a></li>
+      <li><a href="#border-style-stroke">border-style</a></li>
+      <li><a href="#background-clip">background-clip</a></li>
+      <li><a href="#filter-bounds">filter &amp; backdrop-filter</a></li>
+      <li><a href="#scrollable-overflow">Scrollable overflow</a></li>
+      <li><a href="#hit-testing">Hit-testing</a></li>
+      <li><a href="#bounding-rects">Bounding rects</a></li>
+      <li><a href="#errors-and-fallbacks">Errors &amp; fallbacks</a></li>
+      <li><a href="#context">Context</a></li>
+      <li><a href="#lifecycle">Timing &amp; updates</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#browser-compatibility">Compatibility</a></li>
+      <li><a href="#security-and-privacy">Security &amp; privacy</a></li>
+      <li><a href="#specifications">Specifications</a></li>
+    </ul>
+  </nav>
+
+  <section>
+    <h2 id="at-a-glance">at a glance</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="At a glance">
+    <table class="doc-table">
+      <tr><th scope="row">Milestone</th><td>Listed under &ldquo;Enabled by default&rdquo; in the <a href="https://chromestatus.com/api/v0/features?milestone=162" target="_blank" rel="noopener">milestone=162 listing</a>. The <a href="https://chromestatus.com/api/v0/features/5137293731037184" target="_blank" rel="noopener">ChromeStatus API record</a> gives desktop, Android and WebView 162 with status &ldquo;In developer trial (Behind a flag)&rdquo;, and feature type &ldquo;No developer-visible change&rdquo;</td></tr>
+      <tr><th scope="row">Flag</th><td>Blink runtime feature <code>BorderShapeRenderingAdjustments</code>, <code>status: "experimental"</code>, described in the source as a &ldquo;kill switch for CSSWG border-shape rendering adjustments&rdquo;. No origin trial</td></tr>
+      <tr><th scope="row">Builds on</th><td>The <code>border-shape</code> property, shipped in Chrome&nbsp;147 (<a href="/v147/css-border-shape/">gendn reference</a>)</td></tr>
+      <tr><th scope="row">Specification</th><td><a href="https://drafts.csswg.org/css-borders-4/#border-shape" target="_blank" rel="noopener">CSS Borders and Box Decorations Level 4 &sect;7 Border Shaping</a>, plus CSSWG resolutions not yet merged into the draft (see <a href="#why">Why it exists</a>)</td></tr>
+      <tr><th scope="row">Explainer</th><td><a href="https://github.com/noamr/explainers/blob/main/border-shape-geometry-and-styling-explainer.md" target="_blank" rel="noopener"><code>border-shape</code>: Geometry, Clipping, and Stroke Styling</a></td></tr>
+      <tr><th scope="row">Bug &amp; CLs</th><td><a href="https://issues.chromium.org/issues/590217342" target="_blank" rel="noopener">issues.chromium.org/590217342</a> &middot; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975930" target="_blank" rel="noopener">CL 8975930</a> &middot; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8974708" target="_blank" rel="noopener">CL 8974708</a> &middot; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8976749" target="_blank" rel="noopener">CL 8976749</a> &middot; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975968" target="_blank" rel="noopener">CL 8975968</a> (all merged)</td></tr>
+      <tr><th scope="row">Author demo</th><td><a href="https://gist.github.com/noamr/1e42c2906f5a2aecbb0d00f23b45bdfd" target="_blank" rel="noopener">border-shape-demo.html gist</a>, linked from ChromeStatus</td></tr>
+      <tr><th scope="row">ChromeStatus</th><td><a href="https://chromestatus.com/feature/5137293731037184" target="_blank" rel="noopener">5137293731037184 &mdash; CSS border-shape rendering adjustments</a></td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="why">why it exists</h2>
+    <p>The Editor&rsquo;s Draft of CSS Borders 4 (fetched 2026-12-20) still says, in &sect;7.5.4, that <code>border-shape</code> &ldquo;does not affect geometry or layout&rdquo; and that &ldquo;the shaped border is purely a visual effect&rdquo;. That broke expectations in practice. A speech-bubble tail drawn outside the box could not be clicked, did not count towards a scroller&rsquo;s scrollable area, and was missing from <code>getBoundingClientRect()</code>. Backgrounds and backdrop filters were still clipped to the rectangle, and <code>border-style: dashed</code> was ignored. The CSSWG worked through these problems in a group of issues and recorded the following resolutions:</p>
+    <ul>
+      <li><a href="https://github.com/w3c/csswg-drafts/issues/14924" target="_blank" rel="noopener">w3c/csswg-drafts#14924</a> (<a href="https://github.com/w3c/csswg-drafts/issues/14924#issuecomment-7562270109" target="_blank" rel="noopener">resolution</a>): hit-testing, scrollable overflow and CSSOM bounding rects follow the shaped border edge. Layout itself does not change.</li>
+      <li><a href="https://github.com/w3c/csswg-drafts/issues/14918" target="_blank" rel="noopener">#14918</a> and <a href="https://github.com/w3c/csswg-drafts/issues/14943" target="_blank" rel="noopener">#14943</a> (<a href="https://github.com/w3c/csswg-drafts/issues/14943#issuecomment-7561513667" target="_blank" rel="noopener">resolution</a>): how <code>background-clip</code> maps onto the shape.</li>
+      <li><a href="https://github.com/w3c/csswg-drafts/issues/14717" target="_blank" rel="noopener">#14717</a> (<a href="https://github.com/w3c/csswg-drafts/issues/14717#issuecomment-7145965187" target="_blank" rel="noopener">resolution</a>): <code>filter</code> and <code>backdrop-filter</code> follow the shaped border edge.</li>
+      <li><a href="https://github.com/w3c/csswg-drafts/issues/14953" target="_blank" rel="noopener">#14953</a> (<a href="https://github.com/w3c/csswg-drafts/issues/14953#issuecomment-7562402706" target="_blank" rel="noopener">resolution</a>): single-shape borders respect <code>dashed</code>, <code>dotted</code> and <code>double</code>.</li>
+    </ul>
+    <p>gendn could not open the GitHub issue comments directly from its research environment (the GitHub API was not reachable). The resolution wording on this page comes from the explainer by the Chromium implementer, which quotes each resolution and links it, and from the merged CLs and their web-platform-tests. The explainer also describes <em>open</em> proposals: <code>border-stroke-*</code> longhands, and a <code>border-width: enclose-border-shape</code> value that would let shapes affect layout. Neither is part of this feature, and Chromium does not implement either.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-borders-4/#border-shape-layout-interaction" target="_blank" rel="noopener">CSS Borders 4 &sect;7.5.4</a>; <a href="https://github.com/noamr/explainers/blob/main/border-shape-geometry-and-styling-explainer.md" target="_blank" rel="noopener">border-shape geometry explainer</a>; <a href="https://chromestatus.com/feature/5137293731037184" target="_blank" rel="noopener">ChromeStatus 5137293731037184</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="syntax">Syntax</h2>
+    <p>No grammar changes. The adjustments apply to any element whose computed <code>border-shape</code> is not <code>none</code>, using the existing grammar from <a href="https://drafts.csswg.org/css-borders-4/#border-shape" target="_blank" rel="noopener">CSS Borders 4 &sect;7.1</a>, together with the existing properties whose behavior changes:</p>
+    <pre tabindex="0"><code data-doc-test="skip" data-doc-test-reason="CSS value-definition grammar, not a stylesheet rule.">border-shape     = none | [ &lt;basic-shape&gt; &lt;geometry-box&gt;? ]{1,2}
+                   <span class="hl-cm">/* 1 shape = stroke mode (default box half-border-box)
+                      2 shapes = fill mode (defaults border-box, padding-box) */</span>
+
+<span class="hl-cm">/* Existing properties whose rendering follows the shape when the flag is on */</span>
+border-style     = &lt;line-style&gt;{1,4}            <span class="hl-cm">/* dashed | dotted | double honored in stroke mode */</span>
+background-clip  = &lt;bg-clip&gt;#                    <span class="hl-cm">/* border-box | padding-box | content-box */</span>
+backdrop-filter  = none | &lt;filter-value-list&gt;
+filter           = none | &lt;filter-value-list&gt;</code></pre>
+    <p>The table lists all six behaviors in this feature. Each one has its own section below.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="changes-caption">
+    <table class="doc-table scroll-table">
+      <caption id="changes-caption">What changes when <code>BorderShapeRenderingAdjustments</code> is enabled</caption>
+      <thead><tr><th scope="col">Area</th><th scope="col">Chrome 147&ndash;161 (or flag off)</th><th scope="col">With the adjustments</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#border-style-stroke"><code>border-style</code></a></td><td>Every style painted as <code>solid</code></td><td>Stroke mode paints <code>dashed</code>, <code>dotted</code>, <code>double</code></td></tr>
+        <tr><td><a href="#background-clip"><code>background-clip</code></a></td><td>Background clipped by the rectangular box edges</td><td>Clipped to the shaped border edge, the shaped padding edge, or content box &cap; shaped padding edge</td></tr>
+        <tr><td><a href="#filter-bounds"><code>filter</code> / <code>backdrop-filter</code></a></td><td>Rectangular backdrop region</td><td>Backdrop filtered only inside the outer shape, including protrusions</td></tr>
+        <tr><td><a href="#scrollable-overflow">Scrollable overflow</a> (<code>scrollWidth</code>, <code>scrollHeight</code>)</td><td>Protrusions ignored</td><td>Shaped edge&rsquo;s bounding box extends the scroller&rsquo;s overflow</td></tr>
+        <tr><td><a href="#hit-testing">Hit-testing</a> (<code>elementFromPoint()</code>, <code>:hover</code>, pointer events)</td><td>Protrusions outside the border box not hittable</td><td>Protrusions are hittable</td></tr>
+        <tr><td><a href="#bounding-rects"><code>getBoundingClientRect()</code> / <code>getClientRects()</code></a></td><td>Rectangular border box</td><td>Bounding box of the shaped border edge</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>Key terms.</strong> The <em>shaped border edge</em> is the outer path. In stroke mode that is the outer edge of the stroke. In fill mode it is the first shape. The <em>shaped padding edge</em> is the inner path: the inner edge of the stroke, or the second shape. The <em>relevant side</em> (&sect;7.6) is the first side, in the order block-start, inline-start, block-end, inline-end, whose <code>border-style</code> is not <code>none</code>. If every side is <code>none</code>, it is block-start. Its <code>border-width</code>, <code>border-color</code> and now <code>border-style</code> are used for the whole shape.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-borders-4/#border-shape" target="_blank" rel="noopener">CSS Borders 4 &sect;7.1&ndash;7.3</a>; <a href="https://drafts.csswg.org/css-borders-4/#border-shape-relevant-side" target="_blank" rel="noopener">&sect;7.6 relevant side</a>; <a href="https://github.com/noamr/explainers/blob/main/border-shape-geometry-and-styling-explainer.md" target="_blank" rel="noopener">explainer</a>.</span>
+
+    <h3 id="border-style-stroke">border-style: dashed, dotted and double in stroke mode</h3>
+    <p><strong>Inputs.</strong> A single-shape <code>border-shape</code> (stroke mode), and the <code>border-style</code> of the relevant side. The style comes from the same side that already supplies <code>border-width</code> and <code>border-color</code>.</p>
+    <p><strong>Outputs.</strong> The stroke along the shape path is painted <code>dashed</code>, <code>dotted</code> or <code>double</code> instead of always <code>solid</code>. CL 8974708 shares the band-painting helpers that already paint shaped <code>outline</code> styles. So in the WPT case <code>border-top: 10px none red; border-left: 10px dashed orange; border-bottom: 10px solid blue</code>, the relevant side is the inline-start (left) edge, and the whole circle is stroked 10px dashed orange. The dash and dot lengths are UA-defined. The explainer&rsquo;s <code>border-stroke-dasharray</code> is only a proposal. <code>double</code> paints two bands along the path using the same stripe widths as a normal double border. When the width is too thin to split into stripes, the CL paints one solid band.</p>
+    <p><strong>Fill mode is unchanged.</strong> With two shapes, every style other than <code>none</code> or <code>hidden</code> still fills the area between the shapes as <code>solid</code>. The resolution covers only <code>dashed</code>, <code>dotted</code> and <code>double</code>. The 3D styles (<code>groove</code>, <code>ridge</code>, <code>inset</code>, <code>outset</code>) still paint as <code>solid</code> in both modes.</p>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8974708" target="_blank" rel="noopener">CL 8974708</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-border-style.html" target="_blank" rel="noopener">WPT border-shape-border-style.html</a>; <a href="https://github.com/w3c/csswg-drafts/issues/14953#issuecomment-7562402706" target="_blank" rel="noopener">#14953 resolution</a>.</span>
+
+    <h3 id="background-clip">background-clip follows the shape</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="clip-caption">
+    <table class="doc-table scroll-table">
+      <caption id="clip-caption"><code>background-clip</code> values with a non-<code>none</code> <code>border-shape</code></caption>
+      <thead><tr><th scope="col">Value</th><th scope="col">Clip region</th><th scope="col">Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>border-box</code> (initial)</td><td>Shaped border edge (outer path)</td><td>The background paints under a translucent stroke and into protrusions. CL 8976749 also grows the painting area and image destination rect to the outer path&rsquo;s bounds</td></tr>
+        <tr><td><code>padding-box</code></td><td>Shaped padding edge (inner path)</td><td>Inner stroke edge in stroke mode, second shape in fill mode</td></tr>
+        <tr><td><code>content-box</code></td><td>Unshaped content box &cap; shaped padding edge</td><td>Stays rectangular but never leaks outside the shape. If the two areas do not overlap, nothing is painted (WPT <code>disjoint-content-box</code>)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>Inputs.</strong> <code>background-clip</code> and the shape&rsquo;s outer and inner paths. <code>border-radius</code> is ignored when <code>border-shape</code> is active. This was already true in &sect;7.5.1, and it now applies to background clipping as well. <strong>Outputs.</strong> The background layers are clipped to the region in the table. <code>background-origin</code> is not changed by the resolution. CL 8976749 adds a <code>border-shape-background-origin-border-box</code> test so that origin positioning keeps working with the expanded painting area.</p>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8976749" target="_blank" rel="noopener">CL 8976749</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-background-clip.html" target="_blank" rel="noopener">WPT border-shape-background-clip.html</a>; <a href="https://github.com/w3c/csswg-drafts/issues/14943#issuecomment-7561513667" target="_blank" rel="noopener">#14943 resolution</a>.</span>
+
+    <h3 id="filter-bounds">filter and backdrop-filter bounds</h3>
+    <p><strong>Inputs.</strong> An element with both <code>border-shape</code> and <code>backdrop-filter</code> (or <code>filter</code>). <strong>Outputs.</strong> The backdrop is filtered only inside the shaped border edge, and that includes parts of the shape that protrude outside the border box. Before, a <code>polygon()</code> diamond with <code>backdrop-filter: brightness(0)</code> blacked out the backdrop in the whole rectangle. Now the black diamond matches the visible shape. CL 8975930 computes <code>PaintLayer::BackdropFilterBounds()</code> from the border shape&rsquo;s outer path and invalidates paint properties when <code>border-shape</code> changes. It also adds a <code>filter: drop-shadow()</code> reftest for the <code>filter</code> half of the resolution.</p>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975930" target="_blank" rel="noopener">CL 8975930</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-backdrop-filter.html" target="_blank" rel="noopener">WPT border-shape-backdrop-filter.html</a>; <a href="https://github.com/w3c/csswg-drafts/issues/14717#issuecomment-7145965187" target="_blank" rel="noopener">#14717 resolution</a>.</span>
+
+    <h3 id="scrollable-overflow">Scrollable overflow</h3>
+    <p><strong>Inputs.</strong> A shaped element inside a scroll container. <strong>Outputs.</strong> The bounding box of the shaped border edge is added to the scroll container&rsquo;s scrollable overflow, so <code>scrollWidth</code> and <code>scrollHeight</code> grow to reach a protrusion. This works for block and inline elements. A shape <em>smaller</em> than the box never shrinks scrollable overflow: <code>inset(20px)</code> on a 100&times;100 child still leaves <code>scrollWidth</code> at 100. Layout is unchanged. Siblings do not move, and scrollbars appear only because the overflow is larger.</p>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975968" target="_blank" rel="noopener">CL 8975968</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-scrollable-overflow.html" target="_blank" rel="noopener">WPT border-shape-scrollable-overflow.html</a>; <a href="https://github.com/w3c/csswg-drafts/issues/14924#issuecomment-7562270109" target="_blank" rel="noopener">#14924 resolution</a>.</span>
+
+    <h3 id="hit-testing">Hit-testing protrusions</h3>
+    <p><strong>Inputs.</strong> A pointer position, or <code>document.elementFromPoint()</code> coordinates. <strong>Outputs.</strong> Points inside a part of the shape that protrudes outside the border box now hit the element. They trigger <code>:hover</code>, pointer events and <code>elementFromPoint()</code>. Points outside the shape do not. The WPT covers ordinary boxes, positioned (layered) boxes, replaced elements (<code>&lt;img&gt;</code>), <code>overflow: hidden</code> boxes, and boxes fragmented across multicol columns with <code>overflow: clip</code>, where each fragment&rsquo;s protrusion is hittable. CL 8975968 makes this work by growing the hit-test bounds in <code>BoxFragmentPainter::NodeAtPoint()</code> and <code>LayoutReplaced::NodeAtPoint()</code> to the shaped border edge.</p>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975968" target="_blank" rel="noopener">CL 8975968</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-hit-test-protrusion.html" target="_blank" rel="noopener">WPT border-shape-hit-test-protrusion.html</a>; <a href="https://github.com/w3c/csswg-drafts/issues/14924#issuecomment-7562270109" target="_blank" rel="noopener">#14924 resolution</a>.</span>
+
+    <h3 id="bounding-rects">getBoundingClientRect() and getClientRects()</h3>
+    <p><strong>Inputs.</strong> A call to <code>Element.getBoundingClientRect()</code> or <code>Element.getClientRects()</code> on a shaped element. <strong>Outputs.</strong> A <code>DOMRect</code> (or a list of them) for the bounding box of the shaped border edge, instead of the rectangular border box. From the WPT, on 100&times;100 boxes:</p>
+    <ul>
+      <li><code>inset(20px 10px 30px 15px) border-box</code> gives <code>left 15, top 20, width 75, height 50</code>. The rect can be <em>smaller</em> than the box.</li>
+      <li><code>polygon(-20px 10px, 130px 50px, 0px 120px) border-box</code> gives <code>width 150, height 110</code>, starting at <code>left -20</code>.</li>
+      <li>A stroke-mode <code>circle(30px)</code> with a 10px border gives about 70&times;70. The rect includes half the stroke width on each side.</li>
+      <li>Inline elements work the same way. Siblings&rsquo; rects do not change, because layout is untouched.</li>
+    </ul>
+    <p>Only these two methods are named in the resolution and the CL (<code>LocalRectForBoxQuad()</code> for the border quad). Layout-derived metrics such as <code>offsetWidth</code> and <code>clientWidth</code> are not mentioned, so do not assume they change.</p>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975968" target="_blank" rel="noopener">CL 8975968</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-bounding-client-rect.html" target="_blank" rel="noopener">WPT border-shape-bounding-client-rect.html</a>; <a href="https://github.com/w3c/csswg-drafts/issues/14924#issuecomment-7562270109" target="_blank" rel="noopener">#14924 resolution</a>.</span>
+
+    <h3 id="errors-and-fallbacks">Errors, unsupported browsers and fallbacks</h3>
+    <ul>
+      <li><strong>No new parse errors.</strong> Nothing new is parsed, so a declaration is never rejected because of this feature. <code>CSS.supports("border-shape", "circle()")</code> reports support for the 147 property, not for the adjustments.</li>
+      <li><strong>Flag off, or Chrome 147&ndash;161:</strong> <code>dashed</code>/<code>dotted</code>/<code>double</code> strokes fall back to <code>solid</code>. <code>background-clip</code> and <code>backdrop-filter</code> use the rectangular box. Protrusions are not returned by <code>elementFromPoint()</code> and add nothing to <code>scrollWidth</code>/<code>scrollHeight</code>, and <code>getBoundingClientRect()</code>/<code>getClientRects()</code> report the border box. If an interaction depends on a protrusion, such as a clickable tail, give the clickable area a real box as well, or detect the behavior at run time (see the <a href="#example-detect">detection example</a>).</li>
+      <li><strong>Browsers without <code>border-shape</code></strong> (Firefox, Safari) ignore the declaration completely. Wrap shaped designs in <code>@supports (border-shape: circle())</code> and design the rectangular look first.</li>
+      <li><strong>Fill mode with a non-solid style</strong> is not an error. It just paints solid.</li>
+      <li><strong>Shapes that protrude</strong> can now create scrollbars in an <code>overflow: auto</code> ancestor where there were none. If that is unwanted, use <code>overflow: clip</code> on the ancestor, or keep the shape inside the box.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-borders-4/#border-shape" target="_blank" rel="noopener">CSS Borders 4 &sect;7</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-scrollable-overflow.html" target="_blank" rel="noopener">WPT border-shape-scrollable-overflow.html</a>.</span>
+
+    <h3 id="context">Context and exposure</h3>
+    <p>The adjustments apply to every element that <code>border-shape</code> applies to (all elements, including inline boxes, replaced elements and pseudo-elements), in every document. They need no secure context, permission or user activation. In Chromium they apply only when <code>BorderShapeRenderingAdjustments</code> is enabled. They are not exposed to script directly, so script can only see their effects, through <code>getBoundingClientRect()</code>, <code>getClientRects()</code>, <code>scrollWidth</code>/<code>scrollHeight</code> and <code>elementFromPoint()</code>.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-borders-4/#border-shape" target="_blank" rel="noopener">CSS Borders 4 &sect;7.1</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975968" target="_blank" rel="noopener">CL 8975968</a>.</span>
+
+    <h3 id="lifecycle">Timing and dynamic updates</h3>
+    <ul>
+      <li><strong>Paint-time effects</strong> (style, clip, filter bounds) update whenever <code>border-shape</code> or the relevant side&rsquo;s border properties change. CL 8975930 marks paint properties for update when <code>border-shape</code> changes, and an earlier CL (<a href="https://chromium-review.googlesource.com/c/chromium/src/+/8872588" target="_blank" rel="noopener">8872588</a>) recomputes visual overflow when the stroke&rsquo;s relevant side may change.</li>
+      <li><strong>Geometry read by script</strong> is computed at layout time, like other layout queries. Setting <code>el.style.borderShape</code> and then reading <code>scrollWidth</code> or <code>getBoundingClientRect()</code> forces a synchronous update and returns the new values. Setting it back to <code>none</code> restores the box values (WPT &ldquo;dynamically adding and removing border-shape&rdquo;).</li>
+      <li><strong>Animations and transitions</strong> of <code>border-shape</code> (animation type: by computed value) move hit-test regions, overflow and rects frame by frame. Reading rects during an animation returns the current frame&rsquo;s shape.</li>
+    </ul>
+    <span class="citation">Source: <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975930" target="_blank" rel="noopener">CL 8975930</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-scrollable-overflow.html" target="_blank" rel="noopener">WPT border-shape-scrollable-overflow.html</a>; <a href="https://drafts.csswg.org/css-borders-4/#border-shape" target="_blank" rel="noopener">CSS Borders 4 &sect;7.1 (animation type)</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="examples">Examples</h2>
+    <figure class="example-embed">
+      <iframe src="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/css-border-shape-rendering-adjustments/"
+        title="Live example — CSS border-shape rendering adjustments" loading="lazy" width="100%" height="520"
+        style="border:2px solid var(--border-black)"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <figcaption>Live example from the Chrome Platform Showcase (HTTP&nbsp;200 checked 2026-12-20). It needs Chrome&nbsp;162 with the flag enabled to show the new behavior.<span class="citation">Source: <a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/css-border-shape-rendering-adjustments/" target="_blank" rel="noopener">chrome-platform-showcase</a></span></figcaption>
+    </figure>
+
+    <h3 id="example-bubble">A speech bubble whose tail is dashed, clickable and measurable</h3>
+    <pre tabindex="0"><code data-doc-test="css"><span class="hl-ty">.bubble</span> {
+  <span class="hl-attr">box-sizing</span>: border-box;
+  <span class="hl-attr">inline-size</span>: <span class="hl-num">16rem</span>;
+  <span class="hl-attr">padding</span>: <span class="hl-num">1rem</span>;
+  <span class="hl-attr">border</span>: <span class="hl-num">3px</span> dashed var(<span class="hl-attr">--accent-blue</span>, <span class="hl-num">#1d4ed8</span>);  <span class="hl-cm">/* dashed honored in stroke mode */</span>
+  <span class="hl-attr">background</span>: var(<span class="hl-attr">--bg-ivory</span>, <span class="hl-num">#fffdf6</span>);
+  <span class="hl-attr">background-clip</span>: padding-box;   <span class="hl-cm">/* stays inside the inner stroke edge */</span>
+}
+
+<span class="hl-kw">@supports</span> (border-shape: circle()) {
+  <span class="hl-ty">.bubble</span> {
+    <span class="hl-cm">/* The tail protrudes 20px below the border box */</span>
+    <span class="hl-attr">border-shape</span>: shape(from <span class="hl-num">0%</span> <span class="hl-num">0%</span>, hline to <span class="hl-num">100%</span>, vline to <span class="hl-num">100%</span>,
+      hline to <span class="hl-num">60%</span>, line to <span class="hl-num">50%</span> calc(<span class="hl-num">100%</span> + <span class="hl-num">20px</span>), line to <span class="hl-num">40%</span> <span class="hl-num">100%</span>,
+      hline to <span class="hl-num">0%</span>, close) border-box;
+  }
+}
+
+<span class="hl-cm">/* A frosted, diamond-shaped badge: the backdrop is blurred only inside the diamond */</span>
+<span class="hl-ty">.badge</span> {
+  <span class="hl-attr">inline-size</span>: <span class="hl-num">6rem</span>;
+  <span class="hl-attr">aspect-ratio</span>: <span class="hl-num">1</span>;
+  <span class="hl-attr">backdrop-filter</span>: blur(<span class="hl-num">6px</span>);
+  <span class="hl-attr">border-shape</span>: polygon(<span class="hl-num">50%</span> <span class="hl-num">0</span>, <span class="hl-num">100%</span> <span class="hl-num">50%</span>, <span class="hl-num">50%</span> <span class="hl-num">100%</span>, <span class="hl-num">0</span> <span class="hl-num">50%</span>);
+}</code></pre>
+    <p>With the adjustments on, the tail&rsquo;s area responds to <code>:hover</code>, clicks and <code>document.elementFromPoint()</code>, counts towards an ancestor scroller&rsquo;s <code>scrollHeight</code>, and is included in <code>getBoundingClientRect().height</code>, which becomes 20px taller than the border box. Without them, the tail is drawn but not hittable, and the stroke is solid.</p>
+    <span class="citation">Source: <a href="https://github.com/noamr/explainers/blob/main/border-shape-geometry-and-styling-explainer.md" target="_blank" rel="noopener">explainer (speech-bubble shape)</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-hit-test-protrusion.html" target="_blank" rel="noopener">WPT hit-test-protrusion</a>; <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-backdrop-filter.html" target="_blank" rel="noopener">WPT backdrop-filter</a>.</span>
+
+    <h3 id="example-detect">Detecting the new geometry at run time</h3>
+    <p>Because the syntax is unchanged, <code>@supports</code> cannot tell the two behaviors apart. Measure one instead: an inset shape gives a smaller bounding rect only when the adjustments are active.</p>
+    <pre tabindex="0"><code data-doc-test="js"><span class="hl-kw">function</span> hasBorderShapeGeometry() {
+  <span class="hl-kw">if</span> (!<span class="hl-ty">CSS</span>.supports(<span class="hl-str">"border-shape"</span>, <span class="hl-str">"inset(10px)"</span>)) <span class="hl-kw">return</span> <span class="hl-kw">false</span>;
+  <span class="hl-kw">const</span> probe = document.createElement(<span class="hl-str">"div"</span>);
+  probe.style.cssText =
+    <span class="hl-str">"position:absolute;inset-inline-start:-9999px;inline-size:100px;block-size:100px;"</span> +
+    <span class="hl-str">"border-shape:inset(10px) border-box"</span>;
+  document.body.append(probe);
+  <span class="hl-cm">// 80 with the adjustments (shaped border edge), 100 without (border box).</span>
+  <span class="hl-kw">const</span> width = probe.getBoundingClientRect().width;
+  probe.remove();
+  <span class="hl-kw">return</span> width &lt; <span class="hl-num">100</span>;
+}
+
+document.documentElement.classList.toggle(<span class="hl-str">"shape-geometry"</span>, hasBorderShapeGeometry());</code></pre>
+    <span class="citation">Source: <a href="https://wpt.fyi/results/css/css-borders/border-shape/border-shape-bounding-client-rect.html" target="_blank" rel="noopener">WPT border-shape-bounding-client-rect.html (shrunk inset case)</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975968" target="_blank" rel="noopener">CL 8975968</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="browser-compatibility">Browser compatibility</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compat-caption">
+    <table class="doc-table compat-table">
+      <caption id="compat-caption">Support for <code>border-shape</code> (<a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/border-shape.json" target="_blank" rel="noopener">BCD <code>css.properties.border-shape</code></a>, release 8.1.14) and for the rendering adjustments (no BCD key yet; ChromeStatus and Gerrit, checked 2026-12-20)</caption>
+      <thead><tr><th scope="col">Browser</th><th scope="col"><code>border-shape</code></th><th scope="col">Rendering adjustments (interim data)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Chrome (desktop)</th><td>147</td><td>Behind the experimental <code>BorderShapeRenderingAdjustments</code> flag in 162 trunk builds. <a href="https://chromestatus.com/api/v0/features/5137293731037184" target="_blank" rel="noopener">ChromeStatus</a> targets 162</td></tr>
+        <tr><th scope="row">Chrome Android</th><td>147</td><td>Same as desktop (ChromeStatus: Android 162)</td></tr>
+        <tr><th scope="row">WebView Android</th><td>147</td><td>Same as desktop (ChromeStatus: WebView 162)</td></tr>
+        <tr><th scope="row">Edge</th><td>147</td><td>Unknown. Chromium-based, so expected to follow Chrome</td></tr>
+        <tr><th scope="row">Firefox (desktop &amp; Android)</th><td>No</td><td>No. <a href="https://github.com/mozilla/standards-positions/issues/1365" target="_blank" rel="noopener">mozilla/standards-positions#1365</a>: &ldquo;being implemented in Mozilla&rdquo;</td></tr>
+        <tr><th scope="row">Safari (macOS &amp; iOS)</th><td>No</td><td>No. <a href="https://github.com/WebKit/standards-positions/issues/625" target="_blank" rel="noopener">WebKit/standards-positions#625</a>: in development. &ldquo;These changes were requested by WebKit CSSWG participants&rdquo;</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>BCD has no sub-feature for the adjustments, and webstatus.dev tracks only the parent <code>border-shape</code> feature. When BCD adds keys, they will replace the interim column. <code>border-shape</code> is listed in <a href="https://github.com/web-platform-tests/interop/issues/1371" target="_blank" rel="noopener">Interop 2027 proposal #1371</a>.</p>
+    <span class="citation">Source: <a href="https://github.com/mdn/browser-compat-data/blob/main/css/properties/border-shape.json" target="_blank" rel="noopener">BCD css/properties/border-shape.json</a>; <a href="https://api.webstatus.dev/v1/features/border-shape" target="_blank" rel="noopener">webstatus.dev border-shape</a>; <a href="https://chromestatus.com/api/v0/features/5137293731037184" target="_blank" rel="noopener">ChromeStatus API record</a>; <a href="https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/runtime_enabled_features.json5" target="_blank" rel="noopener">runtime_enabled_features.json5</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="security-and-privacy">Security and privacy</h2>
+    <p>The change adds no network, storage or permission surface. Making protrusions hittable does mean a shape can now take pointer input over neighbouring content. This is the same kind of risk as an overflowing positioned box, and it is limited to the element&rsquo;s own visible shape. The element still paints where it always did, so the hit area matches what the user sees, which is an improvement on the old invisible-but-drawn mismatch. Bounding rects now expose the shape&rsquo;s extent, but that is the page&rsquo;s own styling and adds no fingerprinting entropy. The CSS Borders 4 draft&rsquo;s <a href="https://drafts.csswg.org/css-borders-4/#privacy" target="_blank" rel="noopener">privacy</a> and <a href="https://drafts.csswg.org/css-borders-4/#security" target="_blank" rel="noopener">security</a> sections raise no concerns.</p>
+    <span class="citation">Source: <a href="https://drafts.csswg.org/css-borders-4/#privacy" target="_blank" rel="noopener">CSS Borders 4 privacy considerations</a>; <a href="https://github.com/w3c/csswg-drafts/issues/14924#issuecomment-7562270109" target="_blank" rel="noopener">#14924 resolution</a>; <a href="https://chromium-review.googlesource.com/c/chromium/src/+/8975968" target="_blank" rel="noopener">CL 8975968</a>.</span>
+  </section>
+
+  <section>
+    <h2 id="specifications">Specifications</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Specifications">
+    <table class="doc-table">
+      <thead><tr><th scope="col">Specification</th><th scope="col">Section</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://drafts.csswg.org/css-borders-4/" target="_blank" rel="noopener">CSS Borders and Box Decorations Module Level 4</a></td><td><a href="https://drafts.csswg.org/css-borders-4/#border-shape" target="_blank" rel="noopener">&sect;7 Border Shaping</a> &middot; <a href="https://drafts.csswg.org/css-borders-4/#border-shape-interactions" target="_blank" rel="noopener">&sect;7.5 Interactions</a> &middot; <a href="https://drafts.csswg.org/css-borders-4/#border-shape-relevant-side" target="_blank" rel="noopener">&sect;7.6 Relevant side</a></td></tr>
+        <tr><td>CSSWG resolutions (pending edits)</td><td><a href="https://github.com/w3c/csswg-drafts/issues/14924" target="_blank" rel="noopener">#14924</a> &middot; <a href="https://github.com/w3c/csswg-drafts/issues/14943" target="_blank" rel="noopener">#14943</a> &middot; <a href="https://github.com/w3c/csswg-drafts/issues/14717" target="_blank" rel="noopener">#14717</a> &middot; <a href="https://github.com/w3c/csswg-drafts/issues/14953" target="_blank" rel="noopener">#14953</a></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="see-also">see also</h2>
+    <ul>
+      <li><a href="/v147/css-border-shape/">gendn &mdash; CSS <code>border-shape</code> (Chrome 147)</a></li>
+      <li><a href="/v147/corner-shaping-corner-shape-superellipse-squircle/">gendn &mdash; <code>corner-shape</code> (Chrome 147)</a></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/border-shape" target="_blank" rel="noopener">MDN &mdash; <code>border-shape</code></a> (describes the pre-adjustment behavior)</li>
+      <li><a href="https://github.com/noamr/explainers/blob/main/border-shape-geometry-and-styling-explainer.md" target="_blank" rel="noopener">Explainer &mdash; border-shape geometry, clipping, and stroke styling</a></li>
+      <li><a href="https://webstatus.dev/features/border-shape" target="_blank" rel="noopener">webstatus.dev &mdash; <code>border-shape</code></a></li>
+      <li><a href="https://chrome-platform-showcase.kinlan-test.workers.dev/v162/css-border-shape-rendering-adjustments/" target="_blank" rel="noopener">Chrome Platform Showcase &mdash; live demo</a></li>
+      <li><a href="https://chromestatus.com/feature/5137293731037184" target="_blank" rel="noopener">ChromeStatus &mdash; CSS border-shape rendering adjustments (5137293731037184)</a></li>
+    </ul>
+  </section>
+
+  <footer class="byline">made by <a href="https://paul.kinlan.me/" target="_blank" rel="noopener">Paul Kinlan</a></footer>
+</main>
+</body>
+</html>
