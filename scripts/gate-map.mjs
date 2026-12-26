@@ -218,6 +218,19 @@ export const RULES = [
     reason: "build-time worker metadata, runtime site index, and discovery routes",
   },
   {
+    id: "fabric",
+    exact: [
+      "lib/fabric.ts",
+      "lib/fabric-site.ts",
+      "scripts/fabric-build.mjs",
+      "scripts/fabric.test.mjs",
+      "worker.ts",
+    ],
+    prefixes: [],
+    suites: ["test-fabric"],
+    reason: "the /_fabric protocol, its owner page and the source snapshot",
+  },
+  {
     id: "conformance-runner",
     exact: ["scripts/conformance.mjs", "scripts/check-verdict-emission.mjs"],
     prefixes: [],

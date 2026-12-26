@@ -1,11 +1,14 @@
 // Cloudflare Workers entry (production). See wrangler.jsonc and scripts/build-worker-assets.mjs.
 //
 // Same pipeline as the Node dev server (serve.ts): serveRequest() from server.ts.
-// The only difference is where files come from. Workers have no filesystem, so the release pages,
+// /_fabric (lib/fabric.ts) is answered here only, because it needs a database.
+// The other difference is where files come from. Workers have no filesystem, so the release pages,
 // public/ assets, _data/ fallback snapshots, and conformance reports are uploaded as static assets,
 // read through the ASSETS binding, and listed from the build-time index dist/site-files.json.
 // Precomputed metadata in dist/site-meta.json avoids hundreds of cold-start ASSETS.fetch reads.
 
+import { FABRIC_LINK, type FabricDb, handleFabric, isFabricPath } from "./lib/fabric.ts";
+import { GENDN_FABRIC } from "./lib/fabric-site.ts";
 import { indexedSiteFS, setSiteFS } from "./lib/site-fs.ts";
 import { setPrecomputedMeta, type SiteMeta } from "./lib/site-index.ts";
 import { serveRequest } from "./server.ts";
@@ -14,6 +17,10 @@ import SITE_META from "./dist/site-meta.json" with { type: "json" };
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
+  /** Messages and pull requests sent through /_fabric. */
+  FABRIC_DB: FabricDb;
+  /** Secret: the password for /_fabric/admin, which does not exist without it. */
+  FABRIC_OWNER_TOKEN?: string;
 }
 
 let installed = false;
@@ -30,8 +37,20 @@ function install(env: Env): void {
 }
 
 export default {
-  fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (isFabricPath(new URL(request.url).pathname)) {
+      return handleFabric(request, GENDN_FABRIC, {
+        db: env.FABRIC_DB,
+        asset: (path) => env.ASSETS.fetch(new Request(`https://assets.invalid/_fabric/${path}`)),
+        peer: request.headers.get("cf-connecting-ip"),
+        ownerToken: env.FABRIC_OWNER_TOKEN,
+      });
+    }
     install(env);
-    return serveRequest(request);
+    const response = await serveRequest(request);
+    if (response.headers.get("content-type")?.startsWith("text/html")) {
+      response.headers.append("link", FABRIC_LINK);
+    }
+    return response;
   },
 };

@@ -34,6 +34,7 @@ import {
   parseConformanceSuiteSummary,
   parsePageMeta,
 } from "../lib/site-index.ts";
+import { buildFabricSnapshot } from "./fabric-build.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const out = join(root, "dist");
@@ -224,6 +225,8 @@ for (
 const snapshotCount = await copyDataSnapshots();
 const files = (await listFiles(site)).sort();
 const meta = await buildSiteMeta(releaseDirs);
+// After the index is made, so the site's own routes never see it. worker.ts reads it for /_fabric.
+buildFabricSnapshot(root, join(site, "_fabric"));
 const metaJson = JSON.stringify(meta) + "\n";
 
 await writeFile(join(out, "site-files.json"), JSON.stringify(files) + "\n");

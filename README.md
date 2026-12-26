@@ -111,6 +111,12 @@ Key routes:
   (plus per-page `/v<N>/<api-slug>/(conformance|critique)`)
 - `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/feed.xml`, and `/api/features.json` —
   machine-readable discovery endpoints for crawlers, tools, and LLMs
+- `/_fabric` — the [Fabric protocol](https://fabric.stevekrouse.com/protocol) by Steve Krouse, on the
+  Worker only. Anyone can read the deployed source, copy it, send a change or ask a question without
+  an account. `lib/fabric.ts` holds the protocol and `lib/fabric-site.ts` what gendn says in it.
+  Nothing sent there runs. To read and answer what arrives, set a secret of at least 20 characters
+  with `npx wrangler secret put FABRIC_OWNER_TOKEN`, then open `/_fabric/admin` and sign in with any
+  user name and that secret as the password. Without the secret that page does not exist.
 
 ## Layout
 
