@@ -114,9 +114,9 @@ Key routes:
 - `/_fabric` — the [Fabric protocol](https://fabric.stevekrouse.com/protocol) by Steve Krouse, on the
   Worker only. Anyone can read the deployed source, copy it, send a change or ask a question without
   an account. `lib/fabric.ts` holds the protocol and `lib/fabric-site.ts` what gendn says in it.
-  Nothing sent there runs. To read and answer what arrives, set a secret of at least 20 characters
-  with `npx wrangler secret put FABRIC_OWNER_TOKEN`, then open `/_fabric/admin` and sign in with any
-  user name and that secret as the password. Without the secret that page does not exist.
+  Nothing sent there runs. The owner reads and answers what arrives at `/_fabric/admin`, and the
+  owner's agents use the MCP tools at `/_fabric/admin/mcp`. Cloudflare Access signs both in. Until
+  the secrets `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` name its application, neither address exists.
 
 ## Layout
 
