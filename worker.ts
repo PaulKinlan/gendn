@@ -19,8 +19,9 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   /** Messages and pull requests sent through /_fabric. */
   FABRIC_DB: FabricDb;
-  /** Secret: the password for /_fabric/admin, which does not exist without it. */
-  FABRIC_OWNER_TOKEN?: string;
+  /** Secrets: the Cloudflare Access application on /_fabric/admin, which does not exist without them. */
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
 }
 
 let installed = false;
@@ -43,7 +44,7 @@ export default {
         db: env.FABRIC_DB,
         asset: (path) => env.ASSETS.fetch(new Request(`https://assets.invalid/_fabric/${path}`)),
         peer: request.headers.get("cf-connecting-ip"),
-        ownerToken: env.FABRIC_OWNER_TOKEN,
+        access: env,
       });
     }
     install(env);
