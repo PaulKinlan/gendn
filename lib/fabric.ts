@@ -738,7 +738,7 @@ Your IP address is stored only as a salted hash, to limit how much one address c
 /** The help text for a person in a browser, with its addresses as links. */
 function helpPage(site: FabricSite, help: string): Response {
   const body = escapeHtml(help).replace(
-    /(GET |protocol: )(https?:[^\s&]+)/g,
+    /(GET |Protocol: )(https?:[^\s&]+)/g,
     '$1<a href="$2">$2</a>',
   );
   return htmlPage(`Change ${site.name} with Fabric`, `<pre class="help">${body}</pre>`, PUBLIC);
