@@ -705,7 +705,7 @@ export async function fabricOwnerPage(
 function helpText(site: FabricSite, origin: string, version: string | null): string {
   const at = `${origin}${BASE}`;
   return `${site.about}
-This site speaks the Fabric protocol: ${FABRIC_PROTOCOL}
+Protocol: ${FABRIC_PROTOCOL}
 
 Read the code (${site.licence})
   GET ${at}/source/live lists every text file with its SHA-256.
