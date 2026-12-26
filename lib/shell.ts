@@ -68,6 +68,8 @@ export function renderSiteFooter(opts?: { includeShowcaseLink?: boolean }): stri
       <a href="/llms.txt">llms.txt</a>
       <a href="/feed.xml">Atom</a>${showcaseLink}
       <a href="https://github.com/PaulKinlan/gendn" target="_blank" rel="noopener">GitHub &nearr;</a>
+      <a href="/_fabric">Suggest a change</a>
+      <a href="https://fabric.stevekrouse.com/protocol" target="_blank" rel="noopener">Fabric protocol &nearr;</a>
     </nav>
   </footer>`;
 }
