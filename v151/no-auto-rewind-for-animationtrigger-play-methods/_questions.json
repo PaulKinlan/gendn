@@ -5,9 +5,9 @@
   "identity": "5071640598806528",
   "milestone": 151,
   "status": "built",
-  "revision": 2,
-  "reviewedAt": "2026-11-26",
-  "reviewer": "drift-fixer-c",
+  "revision": 3,
+  "reviewedAt": "2026-12-27",
+  "reviewer": "weekly-hardening-mdn-upgrade-w4",
   "frontendTouched": true,
   "rubric": [
     {
@@ -15,7 +15,7 @@
       "score": 4,
       "severity": "info",
       "evidence": "Every semantic claim traces to a fetched primary source: the CSSWG 2026-06-03 resolution text is quoted from csswg-drafts #13643 (css-meeting-bot minutes); the before-table is transcribed from the animation-triggers-1 ED fetched 2026-07-28; the after-behavior + direction-reversal nuance come from the two WPT test files at master (read in full), not from prose; IDL is verbatim from Chromium trunk; the auto-rewind flag mechanism is from web-animations-1's 'play an animation' procedure.",
-      "notes": "Residual risk: the exact Chromium code path that implements no-rewind (auto-rewind=false invocation site) is inferred from the WA procedure + WPT assertions; the Blink .cc implementation was not read line-by-line."
+      "notes": "Residual risk: the exact Chromium code path that implements no-rewind (auto-rewind=false invocation site) is inferred from the WA procedure + WPT assertions; the Blink .cc implementation was not read line-by-line. 2026-12-27 correction: the play-forwards example previously used `event-trigger: --press pointerdown / pointerup`, which Chrome 151 cannot parse (no event-trigger* in css_properties.json5; EventTrigger flag experimental) and which uses the superseded bare-event grammar; replaced with a WPT-shaped timeline-trigger example and kept the event form only as a labelled spec-only snippet using the current <event-function> grammar."
     },
     {
       "dimension": "milestone-mapping",
@@ -47,9 +47,9 @@
     },
     {
       "dimension": "browser-compat-fallbacks",
-      "score": 4,
+      "score": 5,
       "severity": "info",
-      "evidence": "Tabular compat: BCD rows (API root + CSS property, Chrome 146, FF/Safari false, mirrors) plus an explicitly-labelled interim row for the behavior change (Chrome 151, no BCD entry yet). Baseline banner honestly says Limited availability with the empty webstatus.dev query linked.",
+      "evidence": "2026-12-27: real per-version .compat-table (caption 'Per-version support, BCD 8.1.14', 8 browser columns) with one row per BCD key: css/properties/animation-trigger, timeline-trigger, timeline-trigger-name/-source/-activation-range(-start/-end)/-active-range(-start/-end), api/AnimationTrigger, api/TimelineTrigger (all Chrome 146, mirrors resolved, Firefox/Safari false), plus an explicitly labelled 'interim (ChromeStatus, no BCD key)' row for the behavior change (151 desktop/Android/WebView, Edge not recorded). Baseline banner re-checked against webstatus.dev scroll-triggered-animations (limited).",
       "notes": ""
     },
     {
@@ -63,7 +63,7 @@
       "dimension": "accessibility",
       "score": 4,
       "severity": "info",
-      "evidence": "Single h1, single main landmark, banner uses role=note with aria-label, tables use th scope=row, links are discernible, design-system colors only (WCAG AA).",
+      "evidence": "Single h1, single main landmark, banner uses role=note with aria-label, tables use th scope=row, links are discernible, design-system colors only (WCAG AA). 2026-12-27: added an 'On this page' local-nav landmark; compat table is a focusable role=region labelled by its caption, with th scope=col/row.",
       "notes": ""
     },
     {
@@ -95,11 +95,26 @@
       "recommendation": "Use native semantic markup and clear, distinct link labels for external citations without redundant ARIA.",
       "appliedOrException": "Applied on 2026-11-26 drift update: added data-shipped-in=\"151\" to .warn-block and rewrote its heading and opening sentence to state plainly that this behavior change shipped enabled by default in Chrome 151 (desktop, Android, WebView) per ChromeStatus 5071640598806528 and that the flag enable step is only needed before Chrome 151, while keeping the Chromium-only and spec-draft caveats intact.",
       "evidence": "Verified against ChromeStatus API 5071640598806528, Chrome 151 release notes, and M155/M159 runtime_enabled_features.json5 (AnimationTrigger status: stable) on 2026-11-26."
+    },
+    {
+      "id": "responsive-table",
+      "query": "accessible responsive data table horizontal scroll region",
+      "recommendation": "Keep semantic <table>/<thead>/<tbody>/<th>; wrap wide tables in a scroll container with tabindex=0, role=region and an accessible name via aria-labelledby pointing at the <caption>; keep cell text on one line rather than shrinking columns below legibility.",
+      "appliedOrException": "Applied: compat table uses .table-wrap tabindex=0 role=region aria-labelledby=compat-caption, a <caption>, th scope=col/row, nowrap cells with min-width 46rem so it scrolls inside its wrapper. Exception: no sticky headers or stacked container-query layout, to match the shared gendn compat-table pattern (v147 reference implementation) and keep the design system consistent.",
+      "evidence": "npx -y modern-web-guidance@latest search/retrieve responsive-table (2026-12-27); headless screenshots at 1280 and 360 widths read by the writer."
+    },
+    {
+      "id": "accessibility",
+      "query": "in-page table of contents navigation landmark",
+      "recommendation": "Use native semantic landmarks (nav with an accessible name) and plain links to section anchors; no redundant ARIA.",
+      "appliedOrException": "Applied: <nav class='local-nav' aria-label='On this page'> with links to every section id; sections gained stable ids (at-a-glance, why-the-change, before-and-after).",
+      "evidence": "npx -y modern-web-guidance@latest search (2026-12-27)."
     }
   ],
   "openQuestions": [
     "When the animation-triggers-1 ED lands the resolution edits (new finished-column semantics, play-always, play-once removal), the before/after table and divergence note need a dated refresh.",
-    "If BCD gains entries for the trigger members or this behavior change, the interim compat row should be replaced with BCD data."
+    "If BCD gains a key for this behavior change (or AnimationTrigger member sub-entries), replace the interim ChromeStatus compat row with BCD data.",
+    "ChromeStatus record's summary status still reads 'Proposed' although the ship stage is 151 and the milestone listing files it under 'Enabled by default'; the page follows the listing."
   ],
   "followUpGoals": [
     {
@@ -110,6 +125,11 @@
     {
       "goal": "Build a full-family AnimationTrigger reference (TimelineTrigger/EventTrigger options and ranges) as a separate feature page if/when chromestatus lists it; this page intentionally documents the family only to context depth.",
       "kind": "additive-page",
+      "priority": "low"
+    },
+    {
+      "goal": "If Chromium ships the event-trigger CSS properties / EventTrigger (runtime flag leaves 'experimental'), add an event-trigger example and BCD rows for event-trigger* and api/EventTrigger.",
+      "kind": "targeted-fix",
       "priority": "low"
     }
   ]
