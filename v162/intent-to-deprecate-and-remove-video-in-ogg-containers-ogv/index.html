@@ -180,7 +180,7 @@ interface MediaError {
     <p>What the page sees depends on whether the Ogg file has an audio track as well as a video track. The HTML Standard covers both cases: a resource where no part can be rendered gets the <a href="https://html.spec.whatwg.org/multipage/media.html#dedicated-media-source-failure-steps" target="_blank" rel="noopener">dedicated media source failure steps</a>, and a partly usable one makes the browser &ldquo;render just the bits it can handle, and ignore the rest&rdquo; (<a href="https://html.spec.whatwg.org/multipage/media.html#media-data-processing-steps-list" target="_blank" rel="noopener">media data processing steps</a>).</p>
 
     <h3 id="playback-inputs">Inputs</h3>
-    <p>Any Ogg resource given to a <code>&lt;video&gt;</code> or <code>&lt;audio&gt;</code> element through the <code>src</code> attribute, a selected <code>&lt;source&gt;</code>, or a <code>Blob</code> URL. The demuxer detects the container from the bytes, not from the file extension or <code>Content-Type</code>, so renaming <code>.ogv</code> to <code>.ogg</code> or serving it as <code>audio/ogg</code> changes nothing. Every video stream in the Ogg container is affected: VP8, Theora (already unsupported) and OGM video such as H.264.</p>
+    <p>Any Ogg resource given to a <code>&lt;video&gt;</code> or <code>&lt;audio&gt;</code> element through the <code>src</code> attribute, a selected <code>&lt;source&gt;</code>, or a <code>Blob</code> URL. The demuxer detects the container from the bytes, not from the file extension or <code>Content-Type</code>, so renaming <code>.ogv</code> to <code>.ogg</code> or serving it as <code>audio/ogg</code> changes nothing. Every video stream in the Ogg container is affected: VP8, Theora (already unsupported) and OGM video such as H.264. What the page then sees depends on whether an audio track remains: sound only with <code>videoWidth</code> 0, or a <code>MEDIA_ERR_SRC_NOT_SUPPORTED</code> error (see Outputs and Errors below).</p>
 
     <h3 id="playback-outputs">Outputs</h3>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="playback-caption">
@@ -216,7 +216,7 @@ interface MediaError {
     <p>Many older pages list an <code>.ogv</code> before a WebM or MP4 inside one <code>&lt;video&gt;</code>. Whether the browser falls back to the next file depends on the <code>type</code> attribute. In the <a href="https://html.spec.whatwg.org/multipage/media.html#concept-media-load-algorithm" target="_blank" rel="noopener">resource selection algorithm</a>, a candidate whose <code>type</code> &ldquo;represents a type that the user agent knows it cannot render&rdquo; is skipped without being fetched. A candidate without a usable <code>type</code> is fetched, and the browser moves to the next candidate only if that load fails.</p>
 
     <h3 id="source-inputs">Inputs</h3>
-    <p>The ordered <code>&lt;source&gt;</code> children of a media element that has no <code>src</code> attribute, each with a <code>src</code> and an optional <code>type</code> (a MIME type, optionally with <code>codecs</code>). The browser checks <code>type</code> with the same logic as <code>canPlayType()</code>.</p>
+    <p>The ordered <code>&lt;source&gt;</code> children of a media element that has no <code>src</code> attribute, each with a <code>src</code> and an optional <code>type</code> (a MIME type, optionally with <code>codecs</code>). The browser checks <code>type</code> with the same logic as <code>canPlayType()</code>. The HTML <a href="https://html.spec.whatwg.org/multipage/media.html#concept-media-load-algorithm" target="_blank" rel="noopener">resource selection algorithm</a> tries the candidates in order, and the first one that loads becomes <code>currentSrc</code>.</p>
 
     <h3 id="source-outputs">Outputs</h3>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="source-caption">
@@ -233,7 +233,7 @@ interface MediaError {
     </div>
 
     <h3 id="source-errors">Errors</h3>
-    <p>A skipped or failed candidate fires an <code>error</code> event at that <code>&lt;source&gt;</code> element, not at the media element. The media element gets an <code>error</code> only when no candidate works. An <code>.ogv</code> with an audio track that loads as sound only counts as a <em>success</em>, so no error fires anywhere and the selection stops there. That is the trap in rows 2 and 3.</p>
+    <p>A skipped or failed candidate fires an <code>error</code> event at that <code>&lt;source&gt;</code> element, not at the media element. The media element gets an <code>error</code> only when no candidate works. An <code>.ogv</code> with an audio track that loads as sound only counts as a <em>success</em>, so no error fires anywhere and the selection stops there. That is the trap in rows 2 and 3. Read <code>currentSrc</code> after <code>loadedmetadata</code> to see which candidate won.</p>
 
     <h3 id="source-context">Context</h3>
     <p>The algorithm runs when the element is inserted, when a <code>&lt;source&gt;</code> is added to an element with no source yet, and on <code>load()</code>. The same rules apply to <code>&lt;audio&gt;</code>, but an audio element does not care about the lost picture.</p>
@@ -261,7 +261,7 @@ BASE_FEATURE(kOggVideo, base::FEATURE_ENABLED_BY_DEFAULT);</code></pre>
     <p>On (default in Google Chrome 162): Ogg video plays as before. Off: the MIME and demuxer changes in the sections above. Nothing else is gated. The CL describes the enabled state as &ldquo;no behavior change&rdquo;. One test detail: Chrome for Testing 162.0.8241.0 with no switches already behaved as <em>off</em> (<code>canPlayType(&quot;video/ogg&quot;)</code> was <code>&quot;&quot;</code>). That fits CL 9013188, which disables <code>OggVideo</code> in Chromium&rsquo;s <code>fieldtrial_testing_config.json</code>. If you run automated tests on Chromium or Chrome for Testing, pass <code>--enable-features=OggVideo</code> when you need the shipped default.</p>
 
     <h3 id="switch-errors">Errors</h3>
-    <p>An unknown feature name in <code>--enable-features</code>/<code>--disable-features</code> is ignored without a warning, so a mistyped name or an older build (before CL 9007550, <code>#1777026</code>) silently keeps Ogg video. Check that the flag is applied, for example with <code>canPlayType(&quot;video/ogg&quot;) === &quot;&quot;</code>, before you trust a test. The flag expires at milestone 168, after which the switch is removed.</p>
+    <p>An unknown feature name in <code>--enable-features</code>/<code>--disable-features</code> is ignored without a warning, so a mistyped name or an older build (before CL 9007550, <code>#1777026</code>) silently keeps Ogg video. Check that the flag is applied, for example with <code>canPlayType(&quot;video/ogg&quot;) === &quot;&quot;</code>, before you trust a test. The flag expires at milestone 168, after which the switch is removed. The feature name is case-sensitive: spell it exactly <code>OggVideo</code>.</p>
 
     <h3 id="switch-context">Context</h3>
     <p>The feature is browser-wide, not per-origin. No origin trial or deprecation trial exists, and no enterprise policy is listed on ChromeStatus (enterprise impact: none). The <a data-demo-rel="related" href="https://chrome-platform-showcase.kinlan-test.workers.dev/v163/intent-to-deprecate-and-remove-video-in-ogg-containers-ogv/" target="_blank" rel="noopener">showcase</a> says there is no <code>chrome://flags</code> entry. It tested 162.0.8233.0, but the entry exists in <code>about_flags.cc</code> on main and in the 162.0.8241.0 binary.</p>
@@ -296,6 +296,7 @@ BASE_FEATURE(kOggVideo, base::FEATURE_ENABLED_BY_DEFAULT);</code></pre>
   &lt;track kind="captions" src="talk-en.vtt" srclang="en" label="English"&gt;
   &lt;p&gt;Your browser cannot play this video. &lt;a href="talk.mp4"&gt;Download the MP4&lt;/a&gt;.&lt;/p&gt;
 &lt;/video&gt;</code></pre>
+    <p>After <code>loadedmetadata</code>, <code>video.currentSrc</code> names the file the <a href="https://html.spec.whatwg.org/multipage/media.html#concept-media-load-algorithm" target="_blank" rel="noopener">resource selection algorithm</a> picked, which is the WebM or MP4 in every current browser.</p>
 
     <h3 id="example-detect">Feature-detect Ogg video before choosing a file</h3>
     <pre><code data-doc-test="js">function canPlayOggVideo() {
